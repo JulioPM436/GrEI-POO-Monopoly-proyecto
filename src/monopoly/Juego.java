@@ -6,7 +6,6 @@ import java.io.IOException;
 import java.util.ArrayList;
 import partida.*;
 
-import java.util.HashMap;
 import java.util.Objects;
 import java.util.Scanner;
 import java.util.StringJoiner;
@@ -14,7 +13,7 @@ import java.util.StringJoiner;
 /**
  * El menú contiene todo lo necesario para crear la partida.
  */
-public class Menu {
+public class Juego {
 
     //Atributos:
     private ArrayList<Jugador> jugadores; //Jugadores de la partida.
@@ -52,7 +51,7 @@ public class Menu {
     };
 
     // Constructor del menú.
-    public Menu(){
+    public Juego(){
         this.banca = new Jugador();
         this.tablero = new Tablero(banca);
         this.dado1 = new Dado();
