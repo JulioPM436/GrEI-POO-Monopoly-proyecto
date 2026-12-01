@@ -693,6 +693,220 @@ public class Juego {
      * @param partes Comando troceado por espacios: {@code partes[1]} es el tipo
      *               de edificio.
      */
+    private void edificar(String[] partes) {
+        // Lógicamente deben haber dos jugadores para empezar la partida.
+        if (this.jugadores.isEmpty()) {
+            System.out.println(Valor.YELLOW + "Aún no hay jugadores en la partida." + Valor.RESET);
+            return;
+        }
+        // Obtenemos los datos del jugador,casilla en la que está y el grupo.
+        Jugador actual = getJugadorActual();
+        assert actual != null;
+        int actualCasillaPos = actual.getAvatar().getLugar().getPosicion();
+        Casilla actualCasilla = actual.getAvatar().getLugar();
+        Grupo actualGrupo = actual.getAvatar().getLugar().getGrupo();
+        String actualCasillaTipo = actualCasilla.getTipo();
+
+        // Sólo se puede edificar en los solares.
+        if (!actualCasillaTipo.equals("Solar")){
+            System.out.println(Valor.YELLOW + "Sólo se puede edificar en los solares." + Valor.RESET);
+            return;
+        }
+        // Necesitamos saber el número de edificaciones en la casilla.
+        int numeroCasas = actualCasilla.getCasas();
+        int hayHotel = actualCasilla.getHotel();
+        int hayPiscina = actualCasilla.getPiscina();
+        int hayPistadeporte = actualCasilla.getPistadeporte();
+        float precio;
+
+        // No se puede edificar si alguna propiedad del grupo está hipotecada
+        for (Casilla c : actualGrupo.getMiembros()) {
+            if (c.isHipotecada()) {
+                System.out.println(Valor.YELLOW + "No se puede edificar: " + c.getNombre()
+                        + " está hipotecada." + Valor.RESET);
+                return;
+            }
+        }
+
+        // Si es dueño de todas las casillas del grupo, puede edificar.
+        if (actualGrupo.esDuenhoGrupo(actual)) {
+            // Si es dueño del grupo, puede empezar a construir.
+            switch (partes[1]) {
+                case "casa":
+                    // Si hay 4 casas edificadas o si hay un hotel, no se pueden construir más casas.
+                    if (numeroCasas >= 4){
+                        System.out.println(Valor.YELLOW + "Ya hay 4 casas construidas." + Valor.RESET);
+                        return;
+                    }
+                    if (hayHotel == 1) {
+                        System.out.println(Valor.YELLOW + "No se pueden edificar más casas si ya hay un hotel." + Valor.RESET);
+                        return;
+                    }
+                    // Se guardará como INT la cantidad de casas a comprar.
+                    int cantidad = 0;
+                    // Si se introdujeron 3 argumentos en el comando,
+                    if (partes.length == 3) {
+                        // El tercero será el número de casas. Con un catch se prepara el mensaje de error por si no
+                        //      se introdujo un número. Con parseInt se convierte de String a Int.
+                        try {
+                            cantidad = Integer.parseInt(partes[2]);
+                        } catch (NumberFormatException e) {
+                            System.out.println(Valor.YELLOW + "La cantidad debe ser un número entero entre 1 y 4." + Valor.RESET);
+                        }
+                        // Si no se especifica cantidad, se asume que se compra una sola casa.
+                    } else if (partes.length == 2) {
+                        cantidad = 1;
+                    }
+                    // Se revisa el número introducido. No pueden construirse más de 4 casas o pasar un número negativo.
+                    if (partes.length == 3 || cantidad == 1) {
+                        if (cantidad > 4 || cantidad <= 0) {
+                            System.out.println(Valor.YELLOW + "No puedes construir más de 4 casas en una casilla." + Valor.RESET);
+                        } else {
+                            // Se calculan la cantidad de casas disponibles para construir restando las casas que pretendemos
+                            //      construir al máximo de cuatro. No podemos edificar más casas de las que hay disponibles.
+                            int disponibles = 4-numeroCasas;
+                            if (disponibles < cantidad) {
+                                System.out.println(Valor.YELLOW + "No puedes construir más de 4 casas en una casilla. Quedan " +
+                                        disponibles + " espacios para construir casas en este solar." + Valor.RESET);
+                            } else {
+                                // El precio de las casas es el precio de la casa por la cantidad que compre.
+                                precio = (cantidad * Valor.SOLAR_PRECIOS_CASA[actualCasillaPos]);
+                                // Pero primero debe poder pagarlas.
+                                if (actual.getFortuna() >= precio) {
+                                    // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
+                                    actual.sumarFortuna(-precio);
+                                    actual.sumarDineroInvertido(precio);
+                                    // Se actualiza el número de casas.
+                                    for (int i = 0; i < cantidad; i++){
+                                        actualCasilla.setCasa(tablero.generarIDcasa());
+                                    }
+                                    // Una vez se añade la casa, se recalcula el alquiler.
+                                    actualCasilla.actualizarAlquiler();
+                                    // Por cosmética, se imprime un mensaje dependiendo de si se compra una casa o varias.
+                                    if (cantidad == 1) {
+                                        System.out.println("Se ha edificado una casa en " + actualCasilla.getNombre() + ". La " +
+                                                "fortuna de " + actual.getNombre() + " se reduce en " + precio + "€.");
+                                    } else {
+                                        System.out.println("Se han edificado " + cantidad + " casas en " + actualCasilla.getNombre() +
+                                                ". La fortuna de " + actual.getNombre() + " se reduce en " + precio + "€.");
+                                    }
+                                } else {
+                                    System.out.println(Valor.YELLOW + "Dinero insuficiente." + Valor.RESET);
+                                }
+                            }
+                        }
+                    }
+                    break;
+                case "hotel":
+                    // Aquí no puede admitir una cantidad (no serviría de nada).
+                    if (partes.length > 2){
+                        System.out.println(Valor.ERROR_USO + "edificar casa [<cantidad>]|hotel|piscina|pistadeporte");
+                        return;
+                    }
+                    // Si ya hay hotel, o si no hay 4 casas, no se puede construir un hotel.
+                    if (hayHotel == 1){
+                        System.out.println(Valor.YELLOW + "Ya se ha construido un hotel en esta casilla." + Valor.RESET);
+                        return;
+                    }
+                    if (numeroCasas != 4){
+                        System.out.println(Valor.YELLOW + "Debes tener 4 casas para construir un hotel." + Valor.RESET);
+                        return;
+                    }
+                    // El precio de las casas es el precio de la casa por la cantidad que compre.
+                    precio = (Valor.SOLAR_PRECIOS_HOTEL[actualCasillaPos]);
+                    // Pero primero debe poder pagarlas.
+                    if (actual.getFortuna() >= precio) {
+                        // Se le resta el valor del hotel a la fortuna del jugador.
+                        actual.sumarFortuna(-precio);
+                        actual.sumarDineroInvertido(precio);
+                        // Se actualiza la cantidad de hoteles.
+                        actualCasilla.setHotel(tablero.generarIDhotel());
+                        // Una vez se añade el hotel, se recalcula el alquiler.
+                        actualCasilla.actualizarAlquiler();
+                        // Se imprime el aviso de la compra.
+                        System.out.println("Se ha edificado un hotel en " + actualCasilla.getNombre() + ". La " +
+                                "fortuna de " + actual.getNombre() + " se reduce en " + precio + "€.");
+                    } else {
+                        System.out.println(Valor.YELLOW + "Dinero insuficiente." + Valor.RESET);
+                    }
+                    break;
+                case "piscina":
+                    // Aquí no puede admitir una cantidad (no serviría de nada).
+                    if (partes.length > 2) {
+                        System.out.println(Valor.ERROR_USO + "edificar casa [<cantidad>]|hotel|piscina|pistadeporte");
+                        return;
+                    }
+                    if (hayHotel == 0) {
+                        System.out.println(Valor.YELLOW + "No se puede edificar una piscina, ya que no se dispone de un hotel."
+                                + Valor.RESET);
+                        return;
+                    }
+                    if (hayPiscina == 1) {
+                        System.out.println(Valor.YELLOW + "Ya se dispone de una piscina." + Valor.RESET);
+                        return;
+                    }
+                    // El precio de las casas es el precio de la casa por la cantidad que compre.
+                    precio = (Valor.SOLAR_PRECIOS_PISCINA[actualCasillaPos]);
+                    // Pero primero debe poder pagarlas.
+                    if (actual.getFortuna() >= precio) {
+                        // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
+                        actual.sumarFortuna(-precio);
+                        actual.sumarDineroInvertido(precio);
+                        // Se actualiza el número de casas.
+                        actualCasilla.setPiscina(tablero.generarIDpiscina());
+                        // Una vez se añade la piscina, se recalcula el alquiler.
+                        actualCasilla.actualizarAlquiler();
+                        // Se imprime el aviso de la compra.
+                        System.out.println("Se ha edificado una piscina en " + actualCasilla.getNombre() + ". La " +
+                                "fortuna de " + actual.getNombre() + " se reduce en " + precio + "€.");
+                    }
+                    break;
+                case "pistadeporte":
+                    // Aquí no puede admitir una cantidad (no serviría de nada).
+                    if (partes.length > 2) {
+                        System.out.println(Valor.ERROR_USO + "edificar casa [<cantidad>]|hotel|piscina|pistadeporte");
+                        return;
+                    }
+                    if (hayHotel == 0) {
+                        System.out.println(Valor.YELLOW + "No se puede edificar una pista de deporte, ya que no se dispone de un hotel."
+                                + Valor.RESET);
+                        return;
+                    }
+                    if (hayPiscina == 0) {
+                        System.out.println(Valor.YELLOW + "No se puede edificar una pista de deporte, ya que no " +
+                                "se dispone de una piscina." + Valor.RESET);
+                        return;
+                    }
+                    if (hayPistadeporte == 1) {
+                        System.out.println(Valor.YELLOW + "Ya se dispone de una pista de deporte." + Valor.RESET);
+                        return;
+                    }
+                    // El precio de las casas es el precio de la casa por la cantidad que compre.
+                    precio = (Valor.SOLAR_PRECIOS_PISTADEPORTE[actualCasillaPos]);
+                    // Pero primero debe poder pagarlas.
+                    if (actual.getFortuna() >= precio) {
+                        // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
+                        actual.sumarFortuna(-precio);
+                        actual.sumarDineroInvertido(precio);
+                        // Se actualiza el número de casas.
+                        actualCasilla.setPistadeporte(tablero.generarIDpistadeporte());
+                        // Una vez se añade la pista de deporte, se recalcula el alquiler.
+                        actualCasilla.actualizarAlquiler();
+                        // Se imprime el aviso de la compra.
+                        System.out.println("Se ha edificado una pista de deporte en " + actualCasilla.getNombre() + ". La " +
+                                "fortuna de " + actual.getNombre() + " se reduce en " + precio + "€.");
+                    }
+                    break;
+                default:
+                    System.out.println(Valor.ERROR_USO + "edificar casa [<cantidad>]|hotel|piscina|pistadeporte");
+                    break;
+            }
+        } else {
+            System.out.println(Valor.YELLOW + "Debes ser dueño de todo el grupo para poder construir." + Valor.RESET);
+        }
+    }
+
+
 
 
     private void vender(String[] partes){
