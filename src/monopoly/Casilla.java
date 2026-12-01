@@ -15,14 +15,16 @@ import static monopoly.Valor.SOLAR_PRECIOS_CASA;
  */
 public abstract class Casilla {
     private String nombre; //Nombre de la casilla
-    private String tipo; //Tipo de casilla (Solar, Especial, Transporte, Servicios, Comunidad, Suerte y Impuesto).
     private int posicion; //Posición que ocupa la casilla en el tablero (entero entre 1 y 40).
-    private Grupo grupo; //Grupo al que pertenece la casilla (si es solar).
 
     private ArrayList<Avatar> avatares = new ArrayList<>(); //Avatares que están situados en la casilla
     private float dineroGenerado = 0.0f;
     private int vecesVisitada = 0;
 
+    public Casilla(String nombre, int posicion) {
+        this.nombre = nombre;
+        this.posicion = posicion;
+    }
 
     /**
      * Crea una casilla sin datos.
@@ -101,43 +103,6 @@ public abstract class Casilla {
         float alquiler;
         switch (tipo) {
 
-
-            case "Transporte":
-                if (duenho == banca || duenho == actual || this.isHipotecada() == true) {
-                    return true;
-                }
-                alquiler = 250000;
-                if (actual.getFortuna() < alquiler) {
-                    System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler +
-                            "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
-                    return false;
-                }
-                actual.sumarFortuna(-alquiler);
-                actual.sumarGastos(alquiler);
-                duenho.sumarFortuna(alquiler);
-                actual.sumarPagoDeAlquileres(alquiler);
-                this.sumarDineroGenerado(alquiler);
-                duenho.sumarCobroDeAlquileres(alquiler);
-                System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + duenho.getNombre() + ".");
-                return true;
-            case "Servicios":
-                if (duenho == banca || duenho == actual || this.isHipotecada() == true) {
-                    return true;
-                }
-                alquiler = 4 * tirada * 50000;
-                if (actual.getFortuna() < alquiler) {
-                    System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler +
-                            "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
-                    return false;
-                }
-                actual.sumarFortuna(-alquiler);
-                this.sumarDineroGenerado(alquiler);
-                actual.sumarPagoDeAlquileres(alquiler);
-                duenho.sumarCobroDeAlquileres(alquiler);
-                actual.sumarGastos(alquiler);
-                duenho.sumarFortuna(alquiler);
-                System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + duenho.getNombre() + ".");
-                return true;
             case "Impuesto":
                 if (actual.getFortuna() < impuesto) {
                     System.out.println();

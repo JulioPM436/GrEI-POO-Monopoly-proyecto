@@ -5,7 +5,11 @@ import partida.Jugador;
 public abstract class Propiedad extends Casilla{
     private Jugador duenho; //Dueño de la casilla (por defecto sería la banca).
     private float valor; //Valor de esa casilla (será valor de compra, en la casilla parking se usará como el bote).
-
+    public Propiedad(String nombre, int posicion, float valor, Jugador duenho) {
+        super(nombre, posicion);
+        this.valor = valor;
+        this.duenho = duenho;
+    }
     public boolean perteneceAJugador(Jugador jugador) {
         return this.duenho != null && this.duenho.equals(jugador);
     }
@@ -36,7 +40,7 @@ public abstract class Propiedad extends Casilla{
         this.duenho = solicitante;
         solicitante.anhadirPropiedad(this);
 
-        System.out.println("El jugador " + solicitante.getNombre() + " compra la casilla " + this.nombre + " por " + this.valor + "€.");
+        System.out.println("El jugador " + solicitante.getNombre() + " compra la casilla " + this.getNombre() + " por " + this.valor + "€.");
     }
 
     public abstract boolean alquiler();
