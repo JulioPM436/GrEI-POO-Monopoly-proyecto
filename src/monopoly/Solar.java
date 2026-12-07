@@ -1,6 +1,7 @@
 package monopoly;
 import partida.*;
 import java.util.ArrayList;
+import static monopoly.Juego.consola;
 
 public class Solar extends Propiedad{
     private float impuesto; //Cantidad a pagar por caer en la casilla: el alquiler en solares/servicios/transportes o impuestos.
@@ -224,7 +225,7 @@ public class Solar extends Propiedad{
         float precio;
 
         // No se puede edificar si alguna propiedad del grupo está hipotecada
-        for (Propiedad c : grupo.getMiembros()) {
+        for (Casilla c : grupo.getMiembros()) {
             if (c.isHipotecada()) {
                 System.out.println(Valor.YELLOW + "No se puede edificar: " + c.getNombre()
                         + " está hipotecada." + Valor.RESET);

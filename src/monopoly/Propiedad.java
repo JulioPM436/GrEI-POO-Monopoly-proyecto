@@ -1,12 +1,11 @@
 package monopoly;
 
 import partida.Jugador;
+import static monopoly.Juego.consola;
 
 public abstract class Propiedad extends Casilla{
     private Jugador duenho; //Dueño de la casilla (por defecto sería la banca).
-    private float valor; //Valor de esa casilla (será valor de compra.
-    private Grupo grupo;
-    private float dineroGenerado = 0.0f;
+    private float valor; //Valor de esa casilla (será valor de compra, en la casilla parking se usará como el bote).
     public Propiedad(String nombre, int posicion, float valor, Jugador duenho) {
         super(nombre, posicion);
         this.valor = valor;
@@ -52,13 +51,6 @@ public abstract class Propiedad extends Casilla{
     public void setDuenho(Jugador duenho) { this.duenho = duenho; }
     public float getValorBase() { return valor; }
 
-    public void sumarDineroGenerado(float cantidad) {
-        this.dineroGenerado += cantidad;
-    }
-
-    public float getDineroGenerado() {
-        return this.dineroGenerado;
-    }
 
 
 

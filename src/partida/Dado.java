@@ -1,6 +1,7 @@
 package partida;
 
 import java.util.Random;
+import static monopoly.Juego.consola;
 
 /**
  * Dado de seis caras.

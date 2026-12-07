@@ -3,6 +3,7 @@ package partida;
 import monopoly.*;
 import java.util.ArrayList;
 import java.util.Random;
+import static monopoly.Juego.consola;
 
 /**
  * Ficha con la que un jugador se mueve por el tablero.

@@ -3,6 +3,7 @@ package monopoly;
 import partida.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import static monopoly.Juego.consola;
 
 /**
  * Tablero del Monopoly.
@@ -15,7 +16,6 @@ public class Tablero {
     private ArrayList<ArrayList<Casilla>> posiciones; //Posiciones del tablero: se define como un arraylist de arraylists de casillas (uno por cada lado del tablero).
     private HashMap<String, Grupo> grupos; //Grupos del tablero, almacenados como un HashMap con clave String (será el color del grupo).
     private Jugador banca; //Un jugador que será la banca.
-    private int ultimoIdCasa, ultimoIdHotel, ultimoIdPiscina, ultimoIdPistadeporte; // El número de ID más alto creado.
 
     /**
      * Crea el tablero con todas sus casillas, que tienen a la banca como dueña
@@ -62,26 +62,24 @@ public class Tablero {
     /**
      * Crea las casillas del lado norte del tablero (la fila de arriba).
      */
-    /**
-     * Crea las casillas del lado norte del tablero (la fila de arriba).
-     */
     private void insertarLadoNorte() {
         ArrayList<Casilla> norte = new ArrayList<>();
 
-        norte.add(new Parking("Parking", 21));
-        norte.add(new Solar("Solar12", 22, Valor.SOLAR_PRECIOS[22], this.banca, Valor.SOLAR_ALQUILERES[22]));
-        norte.add(new Suerte("Suerte", 23));
-        norte.add(new Solar("Solar13", 24, Valor.SOLAR_PRECIOS[24], this.banca, Valor.SOLAR_ALQUILERES[24]));
-        norte.add(new Solar("Solar14", 25, Valor.SOLAR_PRECIOS[25], this.banca, Valor.SOLAR_ALQUILERES[25]));
-        norte.add(new Transporte("Trans3", 26, Valor.TRANSPORTE_PRECIO, this.banca));
-        norte.add(new Solar("Solar15", 27, Valor.SOLAR_PRECIOS[27], this.banca, Valor.SOLAR_ALQUILERES[27]));
-        norte.add(new Solar("Solar16", 28, Valor.SOLAR_PRECIOS[28], this.banca, Valor.SOLAR_ALQUILERES[28]));
-        norte.add(new Servicio("Serv2", 29, Valor.SERVICIO_PRECIO, this.banca));
-        norte.add(new Solar("Solar17", 30, Valor.SOLAR_PRECIOS[30], this.banca, Valor.SOLAR_ALQUILERES[30]));
+        norte.add(new Casilla("Parking", "especial", 21, this.banca));
+        norte.add(new Casilla("Solar12", "Solar", 22, Valor.SOLAR_PRECIOS[22], this.banca, Valor.SOLAR_ALQUILERES[22]));
+        norte.add(new Casilla("Suerte", "Suerte", 23, this.banca));
+        norte.add(new Casilla("Solar13", "Solar", 24, Valor.SOLAR_PRECIOS[24], this.banca, Valor.SOLAR_ALQUILERES[24]));
+        norte.add(new Casilla("Solar14", "Solar", 25, Valor.SOLAR_PRECIOS[25], this.banca, Valor.SOLAR_ALQUILERES[25]));
+        norte.add(new Casilla("Trans3", "Transporte", 26, Valor.TRANSPORTE_PRECIO, this.banca));
+        norte.add(new Casilla("Solar15", "Solar", 27, Valor.SOLAR_PRECIOS[27], this.banca, Valor.SOLAR_ALQUILERES[27]));
+        norte.add(new Casilla("Solar16", "Solar", 28, Valor.SOLAR_PRECIOS[28], this.banca, Valor.SOLAR_ALQUILERES[28]));
+        norte.add(new Casilla("Serv2", "Servicios", 29, Valor.SERVICIO_PRECIO, this.banca));
+        norte.add(new Casilla("Solar17", "Solar", 30, Valor.SOLAR_PRECIOS[30], this.banca, Valor.SOLAR_ALQUILERES[30]));
 
         this.posiciones.add(norte);
-        this.grupos.put("Rojo", new Grupo((Propiedad) norte.get(1), (Propiedad) norte.get(3), (Propiedad) norte.get(4), Valor.RED));
-        this.grupos.put("Blanco", new Grupo((Propiedad) norte.get(6), (Propiedad) norte.get(7), (Propiedad) norte.get(9), Valor.WHITE));
+        this.grupos.put("Rojo", new Grupo(norte.get(1), norte.get(3), norte.get(4), Valor.RED));
+        this.grupos.put("Blanco", new Grupo(norte.get(6), norte.get(7), norte.get(9), Valor.WHITE));
+
     }
 
     /**
@@ -90,20 +88,19 @@ public class Tablero {
     private void insertarLadoSur() {
         ArrayList<Casilla> sur = new ArrayList<>();
 
-        sur.add(new Especial("Salida", 1));
-        sur.add(new Solar("Solar1", 2, Valor.SOLAR_PRECIOS[2], this.banca, Valor.SOLAR_ALQUILERES[2]));
-        sur.add(new CajaComunidad("Caja", 3));
-        sur.add(new Solar("Solar2", 4, Valor.SOLAR_PRECIOS[4], this.banca, Valor.SOLAR_ALQUILERES[4]));
-        sur.add(new Impuesto("Imp1", 5, Valor.IMPUESTOS));
-        sur.add(new Transporte("Trans1", 6, Valor.TRANSPORTE_PRECIO, this.banca));
-        sur.add(new Solar("Solar3", 7, Valor.SOLAR_PRECIOS[7], this.banca, Valor.SOLAR_ALQUILERES[7]));
-        sur.add(new Suerte("Suerte", 8));
-        sur.add(new Solar("Solar4", 9, Valor.SOLAR_PRECIOS[9], this.banca, Valor.SOLAR_ALQUILERES[9]));
-        sur.add(new Solar("Solar5", 10, Valor.SOLAR_PRECIOS[10], this.banca, Valor.SOLAR_ALQUILERES[10]));
-
+        sur.add(new Casilla("Salida", "especial", 1, this.banca));
+        sur.add(new Casilla("Solar1", "Solar", 2, Valor.SOLAR_PRECIOS[2], this.banca, Valor.SOLAR_ALQUILERES[2]));
+        sur.add(new Casilla("Caja", "Comunidad", 3, this.banca));
+        sur.add(new Casilla("Solar2", "Solar", 4, Valor.SOLAR_PRECIOS[4], this.banca, Valor.SOLAR_ALQUILERES[4]));
+        sur.add(new Casilla("Imp1", 5, Valor.IMPUESTOS, this.banca));
+        sur.add(new Casilla("Trans1", "Transporte", 6, Valor.TRANSPORTE_PRECIO, this.banca));
+        sur.add(new Casilla("Solar3", "Solar", 7, Valor.SOLAR_PRECIOS[7], this.banca, Valor.SOLAR_ALQUILERES[7]));
+        sur.add(new Casilla("Suerte", "Suerte", 8, this.banca));
+        sur.add(new Casilla("Solar4", "Solar", 9, Valor.SOLAR_PRECIOS[9], this.banca, Valor.SOLAR_ALQUILERES[9]));
+        sur.add(new Casilla("Solar5", "Solar", 10, Valor.SOLAR_PRECIOS[10], this.banca, Valor.SOLAR_ALQUILERES[10]));
         this.posiciones.add(sur);
-        this.grupos.put("Negro", new Grupo((Propiedad) sur.get(1), (Propiedad) sur.get(3), Valor.BLACK));
-        this.grupos.put("Cian", new Grupo((Propiedad) sur.get(6), (Propiedad) sur.get(8), (Propiedad) sur.get(9), Valor.CYAN));
+        this.grupos.put("Negro", new Grupo(sur.get(1), sur.get(3), Valor.BLACK));
+        this.grupos.put("Cian", new Grupo(sur.get(6), sur.get(8), sur.get(9), Valor.CYAN));
     }
 
     /**
@@ -111,21 +108,22 @@ public class Tablero {
      */
     private void insertarLadoOeste() {
         ArrayList<Casilla> oeste = new ArrayList<>();
-
-        oeste.add(new Especial("Carcel", 11));
-        oeste.add(new Solar("Solar6", 12, Valor.SOLAR_PRECIOS[12], this.banca, Valor.SOLAR_ALQUILERES[12]));
-        oeste.add(new Servicio("Serv1", 13, Valor.SERVICIO_PRECIO, this.banca));
-        oeste.add(new Solar("Solar7", 14, Valor.SOLAR_PRECIOS[14], this.banca, Valor.SOLAR_ALQUILERES[14]));
-        oeste.add(new Solar("Solar8", 15, Valor.SOLAR_PRECIOS[15], this.banca, Valor.SOLAR_ALQUILERES[15]));
-        oeste.add(new Transporte("Trans2", 16, Valor.TRANSPORTE_PRECIO, this.banca));
-        oeste.add(new Solar("Solar9", 17, Valor.SOLAR_PRECIOS[17], this.banca, Valor.SOLAR_ALQUILERES[17]));
-        oeste.add(new CajaComunidad("Caja", 18));
-        oeste.add(new Solar("Solar10", 19, Valor.SOLAR_PRECIOS[19], this.banca, Valor.SOLAR_ALQUILERES[19]));
-        oeste.add(new Solar("Solar11", 20, Valor.SOLAR_PRECIOS[20], this.banca, Valor.SOLAR_ALQUILERES[20]));
+        oeste.add(new Casilla("Carcel", "especial", 11, this.banca));
+        oeste.add(new Casilla("Solar6", "Solar", 12, Valor.SOLAR_PRECIOS[12], this.banca, Valor.SOLAR_ALQUILERES[12]));
+        oeste.add(new Casilla("Serv1", "Servicios", 13, Valor.SERVICIO_PRECIO, this.banca));
+        oeste.add(new Casilla("Solar7", "Solar", 14, Valor.SOLAR_PRECIOS[14], this.banca, Valor.SOLAR_ALQUILERES[14]));
+        oeste.add(new Casilla("Solar8", "Solar", 15, Valor.SOLAR_PRECIOS[15], this.banca, Valor.SOLAR_ALQUILERES[15]));
+        oeste.add(new Casilla("Trans2", "Transporte", 16, Valor.TRANSPORTE_PRECIO, this.banca));
+        oeste.add(new Casilla("Solar9", "Solar", 17, Valor.SOLAR_PRECIOS[17], this.banca, Valor.SOLAR_ALQUILERES[17]));
+        oeste.add(new Casilla("Caja", "Comunidad", 18, this.banca));
+        oeste.add(new Casilla("Solar10", "Solar", 19, Valor.SOLAR_PRECIOS[19], this.banca, Valor.SOLAR_ALQUILERES[19]));
+        oeste.add(new Casilla("Solar11", "Solar", 20, Valor.SOLAR_PRECIOS[20], this.banca, Valor.SOLAR_ALQUILERES[20]));
 
         this.posiciones.add(oeste);
-        this.grupos.put("Morado", new Grupo((Propiedad) oeste.get(1), (Propiedad) oeste.get(3), (Propiedad) oeste.get(4), Valor.PURPLE));
-        this.grupos.put("Amarillo", new Grupo((Propiedad) oeste.get(6), (Propiedad) oeste.get(8), (Propiedad) oeste.get(9), Valor.YELLOW));
+        this.grupos.put("Morado", new Grupo(oeste.get(1), oeste.get(3), oeste.get(4), Valor.PURPLE));
+
+        // Grupo 4: Amarillo (Solar9, Solar10 y Solar11)
+        this.grupos.put("Amarillo", new Grupo(oeste.get(6), oeste.get(8), oeste.get(9), Valor.YELLOW));
     }
 
     /**
@@ -133,21 +131,19 @@ public class Tablero {
      */
     private void insertarLadoEste() {
         ArrayList<Casilla> este = new ArrayList<>();
-
-        este.add(new Especial("IrCarcel", 31));
-        este.add(new Solar("Solar18", 32, Valor.SOLAR_PRECIOS[32], this.banca, Valor.SOLAR_ALQUILERES[32]));
-        este.add(new Solar("Solar19", 33, Valor.SOLAR_PRECIOS[33], this.banca, Valor.SOLAR_ALQUILERES[33]));
-        este.add(new CajaComunidad("Caja", 34));
-        este.add(new Solar("Solar20", 35, Valor.SOLAR_PRECIOS[35], this.banca, Valor.SOLAR_ALQUILERES[35]));
-        este.add(new Transporte("Trans4", 36, Valor.TRANSPORTE_PRECIO, this.banca));
-        este.add(new Suerte("Suerte", 37));
-        este.add(new Solar("Solar21", 38, Valor.SOLAR_PRECIOS[38], this.banca, Valor.SOLAR_ALQUILERES[38]));
-        este.add(new Impuesto("Imp2", 39, Valor.IMPUESTOS));
-        este.add(new Solar("Solar22", 40, Valor.SOLAR_PRECIOS[40], this.banca, Valor.SOLAR_ALQUILERES[40]));
-
+        este.add(new Casilla("IrCarcel", "especial", 31, this.banca));
+        este.add(new Casilla("Solar18", "Solar", 32, Valor.SOLAR_PRECIOS[32], this.banca, Valor.SOLAR_ALQUILERES[32]));
+        este.add(new Casilla("Solar19", "Solar", 33, Valor.SOLAR_PRECIOS[33], this.banca, Valor.SOLAR_ALQUILERES[33]));
+        este.add(new Casilla("Caja", "Comunidad", 34, this.banca));
+        este.add(new Casilla("Solar20", "Solar", 35, Valor.SOLAR_PRECIOS[35], this.banca, Valor.SOLAR_ALQUILERES[35]));
+        este.add(new Casilla("Trans4", "Transporte", 36, Valor.TRANSPORTE_PRECIO, this.banca));
+        este.add(new Casilla("Suerte", "Suerte", 37, this.banca));
+        este.add(new Casilla("Solar21", "Solar", 38, Valor.SOLAR_PRECIOS[38], this.banca, Valor.SOLAR_ALQUILERES[38]));
+        este.add(new Casilla("Imp2", 39, Valor.IMPUESTOS, this.banca));
+        este.add(new Casilla("Solar22", "Solar", 40, Valor.SOLAR_PRECIOS[40], this.banca, Valor.SOLAR_ALQUILERES[40]));
         this.posiciones.add(este);
-        this.grupos.put("Verde", new Grupo((Propiedad) este.get(1), (Propiedad) este.get(2), (Propiedad) este.get(4), Valor.GREEN));
-        this.grupos.put("Azul", new Grupo((Propiedad) este.get(7), (Propiedad) este.get(9), Valor.BLUE));
+        this.grupos.put("Verde", new Grupo(este.get(1), este.get(2), este.get(4), Valor.GREEN));
+        this.grupos.put("Azul", new Grupo(este.get(7), este.get(9), Valor.BLUE));
     }
 
     /**
