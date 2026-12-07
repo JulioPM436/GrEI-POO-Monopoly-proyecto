@@ -1,6 +1,7 @@
 package monopoly;
 
 import partida.*;
+import static monopoly.Juego.consola;
 
 public class Servicio extends Propiedad {
     private int tirada;

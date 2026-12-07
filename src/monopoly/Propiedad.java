@@ -1,6 +1,7 @@
 package monopoly;
 
 import partida.Jugador;
+import static monopoly.Juego.consola;
 
 public abstract class Propiedad extends Casilla{
     private Jugador duenho; //Dueño de la casilla (por defecto sería la banca).

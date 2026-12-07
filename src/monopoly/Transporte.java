@@ -1,5 +1,6 @@
 package monopoly;
 import partida.*;
+import static monopoly.Juego.consola;
 
 
 public class Transporte extends Propiedad {

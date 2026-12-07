@@ -3,6 +3,7 @@ package monopoly;
 import partida.*;
 import java.util.ArrayList;
 import java.util.StringJoiner;
+import static monopoly.Juego.consola;
 
 import static monopoly.Valor.SOLAR_PRECIOS;
 import static monopoly.Valor.SOLAR_PRECIOS_CASA;

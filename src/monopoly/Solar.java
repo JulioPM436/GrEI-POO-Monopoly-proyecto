@@ -1,6 +1,7 @@
 package monopoly;
 import partida.*;
 import java.util.ArrayList;
+import static monopoly.Juego.consola;
 
 public class Solar extends Propiedad{
     private float impuesto; //Cantidad a pagar por caer en la casilla: el alquiler en solares/servicios/transportes o impuestos.

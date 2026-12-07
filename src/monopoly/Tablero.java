@@ -3,6 +3,7 @@ package monopoly;
 import partida.*;
 import java.util.ArrayList;
 import java.util.HashMap;
+import static monopoly.Juego.consola;
 
 /**
  * Tablero del Monopoly.
@@ -15,7 +16,6 @@ public class Tablero {
     private ArrayList<ArrayList<Casilla>> posiciones; //Posiciones del tablero: se define como un arraylist de arraylists de casillas (uno por cada lado del tablero).
     private HashMap<String, Grupo> grupos; //Grupos del tablero, almacenados como un HashMap con clave String (será el color del grupo).
     private Jugador banca; //Un jugador que será la banca.
-    private int ultimoIdCasa, ultimoIdHotel, ultimoIdPiscina, ultimoIdPistadeporte; // El número de ID más alto creado.
 
     /**
      * Crea el tablero con todas sus casillas, que tienen a la banca como dueña

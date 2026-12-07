@@ -2,6 +2,7 @@ package partida;
 
 import java.util.ArrayList;
 import monopoly.*;
+import static monopoly.Juego.consola;
 
 /**
  * Jugador de la partida, con su avatar, su dinero y sus propiedades.

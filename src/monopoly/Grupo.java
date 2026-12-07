@@ -2,6 +2,7 @@ package monopoly;
 
 import partida.*;
 import java.util.ArrayList;
+import static monopoly.Juego.consola;
 
 /**
  * Grupo de solares del mismo color.
