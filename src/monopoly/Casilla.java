@@ -2,17 +2,10 @@ package monopoly;
 
 import partida.*;
 import java.util.ArrayList;
-import java.util.StringJoiner;
-import static monopoly.Juego.consola;
-
-import static monopoly.Valor.SOLAR_PRECIOS;
-import static monopoly.Valor.SOLAR_PRECIOS_CASA;
 
 /**
  * Casilla del tablero del Monopoly.
- * Guarda su nombre, tipo, posición y dueño y, según el tipo, su valor, alquiler,
- * hipoteca, grupo y edificios, además de los avatares que hay en ella. La casilla
- * del Parking usa su valor como bote.
+ * Guarda su nombre, posición, avatares que hay en ella y estadísticas de visita.
  */
 public abstract class Casilla {
     private String nombre; //Nombre de la casilla
@@ -27,208 +20,23 @@ public abstract class Casilla {
         this.posicion = posicion;
     }
 
-    /**
-     * Crea una casilla sin datos.
-     */
-    public Casilla() {
-    }
-
-    /**
-     * Crea una casilla que se puede comprar: un solar, un servicio o un transporte.
-     *
-     * @param nombre   Nombre de la casilla.
-     * @param tipo     Tipo de la casilla: Solar, Servicios o Transporte.
-     * @param posicion Posición en el tablero, entre 1 y 40.
-     * @param valor    Precio de compra.
-     * @param duenho   Dueño inicial (la banca).
-     */
-    public Casilla(String nombre, String tipo, int posicion, float valor, Jugador duenho) {
-        this.nombre = nombre;
-        this.tipo = tipo;
-        this.posicion = posicion;
-        this.valor = valor;
-        this.duenho = duenho;
-    }
-
-
-
-    /**
-     * Crea una casilla de impuesto. Su tipo queda fijado como Impuesto.
-     *
-     * @param nombre   Nombre de la casilla.
-     * @param posicion Posición en el tablero, entre 1 y 40.
-     * @param impuesto Cantidad que paga quien cae en la casilla.
-     * @param duenho   Dueño de la casilla (la banca).
-     */
-    public Casilla(String nombre, int posicion, float impuesto, Jugador duenho) {
-        this.nombre = nombre;
-        this.posicion = posicion;
-        this.impuesto = impuesto;
-        this.duenho = duenho;
-        this.tipo = "Impuesto";
-    }
-
-    /**
-     * Crea una casilla que no se puede comprar ni cobra impuesto: Suerte, Caja de
-     * Comunidad y las especiales (Salida, Cárcel, Parking e IrCarcel).
-     *
-     * @param nombre   Nombre de la casilla.
-     * @param tipo     Tipo de la casilla: Suerte, Comunidad o Especial.
-     * @param posicion Posición en el tablero, entre 1 y 40.
-     * @param duenho   Dueño de la casilla (la banca).
-     */
-    public Casilla(String nombre, String tipo, int posicion, Jugador duenho) {
-        this.nombre = nombre;
-        this.tipo = tipo;
-        this.posicion = posicion;
-        this.duenho = duenho;
-    }
-
 ///////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 ///////////////////////////////////////////////////// MÉTODOS //////////////////////////////////////////////////////////
 
     /**
-     * Aplica la acción de la casilla al jugador que ha caído en ella: pagar el
-     * alquiler si es una propiedad de otro jugador, pagar el impuesto al bote del
-     * Parking, cobrar el bote, ir a la Cárcel...
-     *
-     * @param actual  Jugador cuyo avatar ha caído en la casilla.
-     * @param banca   La banca, para ciertas comprobaciones.
-     * @param tirada  Valor de la tirada, para calcular el alquiler de los servicios.
-     * @param parking Casilla del Parking, donde se deposita lo que se paga en
-     *                impuestos.
-     * @return {@code true} si el jugador es solvente (ha podido pagar sus deudas);
-     *         {@code false} si no.
-     */
-    public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Casilla parking) {
-        float alquiler;
-        switch (tipo) {
-
-            case "Impuesto":
-                if (actual.getFortuna() < impuesto) {
-                    System.out.println();
-                    System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar el impuesto. " +
-                            "Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
-                    return false;
-                }
-                actual.sumarFortuna(-impuesto);
-                actual.sumarPagoTasasEImpuestos(impuesto);
-                actual.sumarGastos(impuesto);
-                parking.sumarValor(impuesto);
-                this.sumarDineroGenerado(impuesto);
-                System.out.println("El jugador paga " + (long) impuesto + "€ que se depositan en el Parking.");
-                return true;
-            case "especial":
-                if (nombre.equals("Parking")) {
-                    actual.sumarFortuna(valor);
-                    actual.sumarPremiosInversionesOBote(valor);
-                    System.out.println("El jugador " + actual.getNombre() + " recibe " + (long) valor + "€.");
-                    valor = 0;
-                }
-                return true;
-            default:   // Suerte y Comunidad
-                return true;
-        }
-    }
-
-
-
-    /**
-     * Suma una cantidad al valor de la casilla. Sirve para acumular el bote en el
-     * Parking y para revalorizar los solares que no se compran tras cuatro vueltas
-     * de todos los jugadores.
-     *
-     * @param suma Cantidad que se añade al valor de la casilla.
-     */
-    public void sumarValor (float suma){
-        this.valor += suma;
-    }
-
-    /**
      * Devuelve la descripción de la casilla para el comando {@code describir}, con
-     * un formato distinto según su tipo. Para Suerte, Caja de Comunidad e IrCarcel
-     * devuelve un aviso de que no se pueden describir.
+     * un formato distinto según su tipo.
      *
      * @return Texto con la información de la casilla.
      */
-    public String infoCasilla() {
-        StringBuilder info = new StringBuilder("{\n" + "  nombre: " + this.nombre + "\n" + "  tipo: " + this.tipo + "\n");
-        if (this.duenho != null) {
-            info.append("  propietario: ").append(this.duenho.getNombre()).append("\n").append("  valor: ").append(this.valor).
-                    append("€\n");
-        }
-        if (this.getNombre().equals("Caja") || this.getNombre().equals("IrCarcel") || this.getNombre().equals("Suerte")) {
-            info = new StringBuilder(Valor.YELLOW + "No se puede describir la casilla " + this.getNombre() + "\n" + Valor.RESET);
-            return info.toString();
-        }
-        if (this.tipo.equals("Impuesto")) {
-            info = new StringBuilder("{\n" + "  tipo: " + this.tipo + "\n" + "  a pagar: " + Valor.IMPUESTOS + "\n" + "}");
-            return info.toString();
-        }
-        if (this.tipo.equals("Transporte")) {
-            info.append("  alquiler: ").append(Valor.TRANSPORTE_ALQUILER).append("\n");
-            return info.toString();
-        }
-        if (this.getNombre().equals("Parking")) {
-            info = new StringBuilder(("  bote: " + this.valor + "\n" + "  jugadores: "));
-            StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
-            for (Avatar av : avatares) {
-                nombres.add(av.getJugador().getNombre());
-            }
-            info.append(nombres).append("\n").append("}");
-            return info.toString();
-        }
-        if (this.getNombre().equals("Salida")) {
-            info = new StringBuilder("  cobro: " + Valor.SUMA_VUELTA + "\n" + "  jugadores: ");
-            StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
-            for (Avatar av : avatares) {
-                nombres.add(av.getJugador().getNombre());
-            }
-            info.append(nombres).append("\n").append("}");
-            return info.toString();
-        }
-        if (this.tipo.equals("Servicios")) {
-            info = new StringBuilder("{\n" + "  tipo: " + this.tipo + "\n" + "  propietario: " + this.duenho.getNombre() + "\n" +
-                    "  valor: " + this.valor + "\n" + "  factor de servicio: " + Valor.FACTOR_SERVICIO + "\n}");
-            return info.toString();
-        }
-        if (this.getNombre().equals("Carcel")) {
-            info = new StringBuilder("  salir: " + Valor.CARCEL_SALIR + "\n" + "  jugadores: ");
-            StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
-            for (Avatar av : avatares) {
-                Jugador j = av.getJugador();
-                nombres.add("[" + j.getNombre() + "," + j.getTiradasCarcel() + "]");
-            }
-            info.append(nombres).append("\n").append("}");
-            return info.toString();
-        }
-        info.append("  grupo: ").append(this.grupo.getNombreGrupo()).append("\n");
-        info.append("  alquiler: ").append(Valor.SOLAR_ALQUILERES[this.posicion]).append("€\n");
-        info.append("  valor hotel: ").append(Valor.SOLAR_PRECIOS_HOTEL[this.posicion]).append("€\n");
-        info.append("  valor casa: ").append(SOLAR_PRECIOS_CASA[this.posicion]).append("€\n");
-        info.append("  valor piscina: ").append(Valor.SOLAR_PRECIOS_PISCINA[this.posicion]).append("€\n");
-        info.append("  valor pista de deporte: ").append(Valor.SOLAR_PRECIOS_PISTADEPORTE[this.posicion]).append("€\n");
-        info.append("  alquiler casa: ").append(Valor.SOLAR_ALQUILERES_CASA[this.posicion]).append("€\n");
-        info.append("  alquiler hotel: ").append((long) Valor.SOLAR_ALQUILERES_HOTEL[this.posicion]).append("€\n");
-        info.append("  alquiler piscina: ").append(Valor.SOLAR_ALQUILERES_PISCINA[this.posicion]).append("€\n");
-        info.append("  alquiler pista de deporte: ").append(Valor.SOLAR_ALQUILERES_PISTADEPORTE[this.posicion])
-                .append("€\n").append("}");
-        return info.toString();
+    public abstract String infoCasilla();
+
+    public boolean estaAvatar(Avatar avatar) {
+        return this.avatares.contains(avatar);
     }
 
-    /**
-     * Devuelve la información de la casilla para el comando {@code listar enventa}:
-     * su nombre, su tipo y su valor.
-     *
-     * @return Texto con la información de la casilla en venta.
-     */
-    public String casEnVenta () {
-        String info = "{\n";
-        info += "  nombre: " + this.nombre + ",\n";
-        info += "  tipo: " + this.tipo + ",\n";
-        info += "  valor: " + (long) this.valor + "\n";
-        info += "}";
-        return info;
+    public int frecuenciaVisita() {
+        return this.vecesVisitada;
     }
 
     /**
@@ -237,7 +45,7 @@ public abstract class Casilla {
      * @return Texto que representa la casilla.
      */
     @Override
-    public String toString () {
+    public String toString() {
         StringBuilder res = new StringBuilder(this.nombre);
         if (this.avatares != null && !this.avatares.isEmpty()) {
             res.append(" &");
@@ -247,7 +55,6 @@ public abstract class Casilla {
         }
         return res.toString();
     }
-
 
     // ===== Getters y setters =====
 
@@ -259,22 +66,6 @@ public abstract class Casilla {
         this.nombre = nombre;
     }
 
-    public String getTipo() {
-        return tipo;
-    }
-
-    public void setTipo(String tipo) {
-        this.tipo = tipo;
-    }
-
-    public float getValor() {
-        return valor;
-    }
-
-    public void setValor(float valor) {
-        this.valor = valor;
-    }
-
     public int getPosicion() {
         return posicion;
     }
@@ -283,32 +74,6 @@ public abstract class Casilla {
         this.posicion = posicion;
     }
 
-    public Jugador getDuenho() {
-        return duenho;
-    }
-
-    public void setDuenho(Jugador duenho) {
-        this.duenho = duenho;
-    }
-
-    public Grupo getGrupo() {
-        return grupo;
-    }
-
-    public void setGrupo(Grupo grupo) {
-        this.grupo = grupo;
-    }
-
-    public float getImpuesto() {
-        return impuesto;
-    }
-
-    public void setImpuesto(float impuesto) {
-        this.impuesto = impuesto;
-    }
-
-
-
     public ArrayList<Avatar> getAvatares() {
         return avatares;
     }
@@ -316,8 +81,6 @@ public abstract class Casilla {
     public void setAvatares(ArrayList<Avatar> avatares) {
         this.avatares = avatares;
     }
-
-
 
     public void anhadirAvatar(Avatar av) {
         avatares.add(av);
@@ -342,7 +105,4 @@ public abstract class Casilla {
     public int getVecesVisitada() {
         return this.vecesVisitada;
     }
-
-
-
-
+}
