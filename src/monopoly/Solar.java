@@ -224,7 +224,7 @@ public class Solar extends Propiedad{
         float precio;
 
         // No se puede edificar si alguna propiedad del grupo está hipotecada
-        for (Casilla c : grupo.getMiembros()) {
+        for (Propiedad c : grupo.getMiembros()) {
             if (c.isHipotecada()) {
                 System.out.println(Valor.YELLOW + "No se puede edificar: " + c.getNombre()
                         + " está hipotecada." + Valor.RESET);
