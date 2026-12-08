@@ -11,7 +11,7 @@ import java.util.ArrayList;
 public class Grupo {
 
     //Atributos:
-    private ArrayList<Propiedad> miembros; //Casillas miembros del grupo.
+    private ArrayList<Solar> miembros; //Casillas miembros del grupo.
     private String colorGrupo; //Color del grupo
     private int numCasillas; //Número de casillas del grupo.ç
 
@@ -31,7 +31,7 @@ public class Grupo {
      * @param cas2       Segunda casilla del grupo.
      * @param colorGrupo Color del grupo.
      */
-    public Grupo(Propiedad cas1, Propiedad cas2, String colorGrupo) {
+    public Grupo(Solar cas1, Solar cas2, String colorGrupo) {
         this.miembros = new ArrayList<>();
         this.miembros.add(cas1);
         this.miembros.add(cas2);
@@ -49,7 +49,7 @@ public class Grupo {
      * @param cas3       Tercera casilla del grupo.
      * @param colorGrupo Color del grupo.
      */
-    public Grupo(Propiedad cas1, Propiedad cas2, Propiedad cas3, String colorGrupo) {
+    public Grupo(Solar cas1, Solar cas2, Solar cas3, String colorGrupo) {
         this.miembros = new ArrayList<>();
         this.miembros.add(cas1);
         this.miembros.add(cas2);
@@ -67,7 +67,7 @@ public class Grupo {
      *
      * @param miembro Casilla que se añade al grupo.
      */
-    public void anhadirCasilla(Propiedad miembro) {
+    public void anhadirCasilla(Solar miembro) {
         if (this.miembros == null) {
             this.miembros = new ArrayList<>();
         }
@@ -130,7 +130,7 @@ public class Grupo {
         this.colorGrupo = colorGrupo;
     }
 
-    public ArrayList<Propiedad> getMiembros() {
+    public ArrayList<Solar> getMiembros() {
         return miembros;
     }
 
@@ -140,7 +140,7 @@ public class Grupo {
 
     public float getRentabilidadGrupo() {
         float total = 0.0f;
-        for (Propiedad c : this.miembros) {
+        for (Solar c : this.miembros) {
             if (c != null) {
                 total += c.getDineroGenerado();
             }

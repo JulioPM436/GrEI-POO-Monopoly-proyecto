@@ -13,7 +13,7 @@ public abstract class Edificio {
     // El ID del edificio, es una string tipo: "casa-15", "hotel-7".
     private String id;
     // La casilla (solar) a la que pertenece.
-    private Casilla solar;
+    private Solar solar;
     // El precio del edificio. Están definidos en la clase Valor.
     private float coste;
     // Al igual que el precio, definidos en la clase valor, según la posición de la casilla.
@@ -47,7 +47,7 @@ public abstract class Edificio {
     public String getId() {
         return this.id;
     }
-    public Casilla getSolar() {
+    public Solar getSolar() {
         return this.solar;
     }
     public float getCoste() {

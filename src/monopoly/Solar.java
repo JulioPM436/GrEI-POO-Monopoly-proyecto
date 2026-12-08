@@ -1,19 +1,21 @@
 package monopoly;
 import partida.*;
 import java.util.ArrayList;
+import static monopoly.Juego.consola;
 
-public class Solar extends Propiedad{
+public class Solar extends Propiedad {
     private float impuesto; //Cantidad a pagar por caer en la casilla: el alquiler en solares/servicios/transportes o impuestos.
     private float hipoteca; //Valor otorgado por hipotecar una casilla.
     private boolean hipotecada;
+    private Grupo grupo;
 
 
 
     // Listas con los IDs de los edificios (se crean vacías en todas las casillas)
-    private ArrayList<String> casas = new ArrayList<>();
-    private ArrayList<String> hotel = new ArrayList<>();
-    private ArrayList<String> piscina = new ArrayList<>();
-    private ArrayList<String> pistadeporte = new ArrayList<>();
+    private ArrayList<Casa> casas = new ArrayList<>();
+    private ArrayList<Hotel> hotel = new ArrayList<>();
+    private ArrayList<Piscina> piscina = new ArrayList<>();
+    private ArrayList<PistaDeporte> pistadeporte = new ArrayList<>();
 
 
     /**
@@ -35,7 +37,30 @@ public class Solar extends Propiedad{
 
 
 
-
+    @Override
+    public String getTipo() {
+        return "Solar";
+    }
+    @Override
+    public String infoCasilla() {
+        StringBuilder info = new StringBuilder("{\n" + "  nombre: " + this.getNombre() + "\n" + "  tipo: " + this.getTipo() + "\n");
+        if (this.getDuenho() != null) {
+            info.append("  propietario: ").append(this.getDuenho().getNombre()).append("\n").append("  valor: ").append(this.getValor()).
+                    append("€\n");
+        }
+        info.append("  grupo: ").append(this.grupo.getNombreGrupo()).append("\n");
+        info.append("  alquiler: ").append(Valor.SOLAR_ALQUILERES[this.getPosicion()]).append("€\n");
+        info.append("  valor hotel: ").append(Valor.SOLAR_PRECIOS_HOTEL[this.getPosicion()]).append("€\n");
+        info.append("  valor casa: ").append(Valor.SOLAR_PRECIOS_CASA[this.getPosicion()]).append("€\n");
+        info.append("  valor piscina: ").append(Valor.SOLAR_PRECIOS_PISCINA[this.getPosicion()]).append("€\n");
+        info.append("  valor pista de deporte: ").append(Valor.SOLAR_PRECIOS_PISTADEPORTE[this.getPosicion()]).append("€\n");
+        info.append("  alquiler casa: ").append(Valor.SOLAR_ALQUILERES_CASA[this.getPosicion()]).append("€\n");
+        info.append("  alquiler hotel: ").append((long) Valor.SOLAR_ALQUILERES_HOTEL[this.getPosicion()]).append("€\n");
+        info.append("  alquiler piscina: ").append(Valor.SOLAR_ALQUILERES_PISCINA[this.getPosicion()]).append("€\n");
+        info.append("  alquiler pista de deporte: ").append(Valor.SOLAR_ALQUILERES_PISTADEPORTE[this.getPosicion()])
+                .append("€\n").append("}");
+        return info.toString();
+    }
     public boolean isHipotecada() {
         return this.hipotecada;
     }
@@ -90,12 +115,19 @@ public class Solar extends Propiedad{
         return true;
     }
 
-    public void setCasa(String ID) {
-        this.casas.add(ID);
+//    public void setCasa(String ID) {
+//        this.casas.add(new Casa(this));
+//    }
+
+    public Grupo getGrupo() {
+        return this.grupo;
+    }
+
+    public void setGrupo(Grupo grupo) {
+        this.grupo = grupo;
     }
 
     public int getCasas() {
-
         return this.casas.size();
     }
 
@@ -108,15 +140,15 @@ public class Solar extends Propiedad{
 
     public String getIDCasa(int i) {
         if (!this.casas.isEmpty())
-            return this.casas.get(i);
+            return this.casas.get(i).getId();
         else
             return null;
     }
 
-    public void setHotel(String ID) {
-        this.casas.clear();  // Se cambian las 4 casas por el hotel.
-        this.hotel.add(ID);
-    }
+//    public void setHotel(String ID) {
+//        this.casas.clear();  // Se cambian las 4 casas por el hotel.
+//        this.hotel.add(new Hotel(this));
+//    }
 
     public void venderHotel(){
         if (!this.hotel.isEmpty())
@@ -128,14 +160,14 @@ public class Solar extends Propiedad{
     }
     public String getIDHotel() {
         if (!this.hotel.isEmpty())
-            return this.hotel.get(0);
+            return this.hotel.get(0).getId();
         else
             return null;
     }
 
-    public void setPiscina(String ID) {
-        this.piscina.add(ID);
-    }
+//    public void setPiscina(String ID) {
+//        this.piscina.add(new Piscina(this));
+//    }
 
     public void venderPiscina(){
         if (!this.piscina.isEmpty())
@@ -148,14 +180,14 @@ public class Solar extends Propiedad{
 
     public String getIDpiscina() {
         if (!this.piscina.isEmpty())
-            return this.piscina.get(0);
+            return this.piscina.get(0).getId();
         else
             return null;
     }
 
-    public void setPistadeporte(String ID) {
-        this.pistadeporte.add(ID);
-    }
+//    public void setPistadeporte(String ID) {
+//        this.pistadeporte.add(new PistaDeporte(this));
+//    }
 
     public void venderPistadeporte(){
         if (!this.pistadeporte.isEmpty())
@@ -167,7 +199,7 @@ public class Solar extends Propiedad{
     }
 
     public String getIDpistadeporte() {
-        return this.pistadeporte.get(0);
+        return this.pistadeporte.get(0).getId();
     }
 
     public int getNumEdificios() {
@@ -182,7 +214,8 @@ public class Solar extends Propiedad{
     public void actualizarAlquiler() {
         if (getNumEdificios() > 0)
             this.impuesto = getCasas()*Valor.SOLAR_ALQUILERES_CASA[this.getPosicion()]
-                    +getHotel()*Valor.SOLAR_ALQUILERES_HOTEL[this.getPosicion()]+getPiscina()*Valor.SOLAR_ALQUILERES_PISCINA[this.getPosicion()]
+                    +getHotel()*Valor.SOLAR_ALQUILERES_HOTEL[this.getPosicion()]+getPiscina()
+                    *Valor.SOLAR_ALQUILERES_PISCINA[this.getPosicion()]
                     +getPistadeporte()*Valor.SOLAR_ALQUILERES_PISTADEPORTE[this.getPosicion()];
         else
             this.impuesto = Valor.SOLAR_ALQUILERES[this.getPosicion()];
@@ -217,161 +250,60 @@ public class Solar extends Propiedad{
     }
 
     public void edificar(String tipoEdificio) {
-        // Lógicamente deben haber dos jugadores para empezar la partida.
-        Jugador duenho = this.getDuenho();
-        Grupo grupo = this.getGrupo();
-
-        float precio;
-
-        // No se puede edificar si alguna propiedad del grupo está hipotecada
-        for (Propiedad c : grupo.getMiembros()) {
-            if (c.isHipotecada()) {
-                System.out.println(Valor.YELLOW + "No se puede edificar: " + c.getNombre()
-                        + " está hipotecada." + Valor.RESET);
-                return;
-            }
+        if (tipoEdificio.equalsIgnoreCase("casa")) {
+            this.casas.add(new Casa(this));;
         }
-
-        // Si es dueño de todas las casillas del grupo, puede edificar.
-        if (grupo.esDuenhoGrupo(duenho)) {
-            // Si es dueño del grupo, puede empezar a construir.
-            switch (tipoEdificio) {
-                case "casa":
-                    // Si hay 4 casas edificadas o si hay un hotel, no se pueden construir más casas.
-                    if (this.getCasas() >= 4){
-                        System.out.println(Valor.YELLOW + "Ya hay 4 casas construidas." + Valor.RESET);
-                        return;
-                    }
-                    if (getHotel() == 1) {
-                        System.out.println(Valor.YELLOW + "No se pueden edificar más casas si ya hay un hotel." + Valor.RESET);
-                        return;
-                    }
-                    // Se guardará como INT la cantidad de casas a comprar.
-                    int cantidad = 1;
-                    // Se revisa el número introducido. No pueden construirse más de 4 casas o pasar un número negativo.
-                        // Se calculan la cantidad de casas disponibles para construir restando las casas que pretendemos
-                        //      construir al máximo de cuatro. No podemos edificar más casas de las que hay disponibles.
-                    int disponibles = 4-getCasas();
-                    if (disponibles < cantidad) {
-                        System.out.println(Valor.YELLOW + "No puedes construir más de 4 casas en una casilla. Quedan " +
-                                disponibles + " espacios para construir casas en este solar." + Valor.RESET);
-                    } else {
-                        // El precio de las casas es el precio de la casa por la cantidad que compre.
-                        precio = (cantidad * Valor.SOLAR_PRECIOS_CASA[getPosicion()]);
-                        // Pero primero debe poder pagarlas.
-                        if (duenho.getFortuna() >= precio) {
-                            // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
-                            duenho.sumarFortuna(-precio);
-                            duenho.sumarDineroInvertido(precio);
-                            // Se actualiza el número de casas.
-                            for (int i = 0; i < cantidad; i++){
-                                this.setCasa("casa-" + (this.getCasas() + 1));
-                            }
-                            // Una vez se añade la casa, se recalcula el alquiler.
-                            this.actualizarAlquiler();
-                            // Por cosmética, se imprime un mensaje dependiendo de si se compra una casa o varias.
-                            System.out.println("Se ha edificado una casa en " + this.getNombre() + ". La " +
-                                    "fortuna de " + duenho.getNombre() + " se reduce en " + precio + "€.");
-
-                        } else {
-                            System.out.println(Valor.YELLOW + "Dinero insuficiente." + Valor.RESET);
-                        }
-                    }
-                    break;
-                case "hotel":
-
-                    // Si ya hay hotel, o si no hay 4 casas, no se puede construir un hotel.
-                    if (getHotel() == 1){
-                        System.out.println(Valor.YELLOW + "Ya se ha construido un hotel en esta casilla." + Valor.RESET);
-                        return;
-                    }
-                    if (getCasas() != 4){
-                        System.out.println(Valor.YELLOW + "Debes tener 4 casas para construir un hotel." + Valor.RESET);
-                        return;
-                    }
-                    // El precio de las casas es el precio de la casa por la cantidad que compre.
-                    precio = (Valor.SOLAR_PRECIOS_HOTEL[getPosicion()]);
-                    // Pero primero debe poder pagarlas.
-                    if (duenho.getFortuna() >= precio) {
-                        // Se le resta el valor del hotel a la fortuna del jugador.
-                        duenho.sumarFortuna(-precio);
-                        duenho.sumarDineroInvertido(precio);
-                        // Se actualiza la cantidad de hoteles.
-                        this.setHotel("hotel-1");
-                        // Una vez se añade el hotel, se recalcula el alquiler.
-                        this.actualizarAlquiler();
-                        // Se imprime el aviso de la compra.
-                        System.out.println("Se ha edificado un hotel en " + this.getNombre() + ". La " +
-                                "fortuna de " + duenho.getNombre() + " se reduce en " + precio + "€.");
-                    } else {
-                        System.out.println(Valor.YELLOW + "Dinero insuficiente." + Valor.RESET);
-                    }
-                    break;
-                case "piscina":
-                    if (getHotel() == 0) {
-                        System.out.println(Valor.YELLOW + "No se puede edificar una piscina, ya que no se dispone de un hotel."
-                                + Valor.RESET);
-                        return;
-                    }
-                    if (getPiscina() == 1) {
-                        System.out.println(Valor.YELLOW + "Ya se dispone de una piscina." + Valor.RESET);
-                        return;
-                    }
-                    // El precio de las casas es el precio de la casa por la cantidad que compre.
-                    precio = (Valor.SOLAR_PRECIOS_PISCINA[getPosicion()]);
-                    // Pero primero debe poder pagarlas.
-                    if (duenho.getFortuna() >= precio) {
-                        // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
-                        duenho.sumarFortuna(-precio);
-                        duenho.sumarDineroInvertido(precio);
-                        // Se actualiza el número de casas.
-                        this.setPiscina("Piscina - 1");
-                        // Una vez se añade la piscina, se recalcula el alquiler.
-                        this.actualizarAlquiler();
-                        // Se imprime el aviso de la compra.
-                        System.out.println("Se ha edificado una piscina en " + this.getNombre() + ". La " +
-                                "fortuna de " + duenho.getNombre() + " se reduce en " + precio + "€.");
-                    }
-                    break;
-                case "pistadeporte":
-
-                    if (getHotel() == 0) {
-                        System.out.println(Valor.YELLOW + "No se puede edificar una pista de deporte, ya que no se dispone de un hotel."
-                                + Valor.RESET);
-                        return;
-                    }
-                    if (getPiscina() == 0) {
-                        System.out.println(Valor.YELLOW + "No se puede edificar una pista de deporte, ya que no " +
-                                "se dispone de una piscina." + Valor.RESET);
-                        return;
-                    }
-                    if (getPistadeporte() == 1) {
-                        System.out.println(Valor.YELLOW + "Ya se dispone de una pista de deporte." + Valor.RESET);
-                        return;
-                    }
-                    // El precio de las casas es el precio de la casa por la cantidad que compre.
-                    precio = (Valor.SOLAR_PRECIOS_PISTADEPORTE[getPosicion()]);
-                    // Pero primero debe poder pagarlas.
-                    if (duenho.getFortuna() >= precio) {
-                        // Se le resta el valor de la casa en esa casilla, tantas veces como casas compre.
-                        duenho.sumarFortuna(-precio);
-                        duenho.sumarDineroInvertido(precio);
-                        // Se actualiza el número de casas.
-                        this.setPistadeporte("Pista_deporte");
-                        // Una vez se añade la pista de deporte, se recalcula el alquiler.
-                        this.actualizarAlquiler();
-                        // Se imprime el aviso de la compra.
-                        System.out.println("Se ha edificado una pista de deporte en " + this.getNombre() + ". La " +
-                                "fortuna de " + duenho.getNombre() + " se reduce en " + precio + "€.");
-                    }
-                    break;
-                default:
-                    System.out.println(Valor.ERROR_USO + "edificar casa [<cantidad>]|hotel|piscina|pistadeporte");
-                    break;
-            }
+        else if (tipoEdificio.equalsIgnoreCase("hotel")) {
+            this.casas.clear();  // Se cambian las 4 casas por el hotel.
+            this.hotel.add(new Hotel(this));
+        }
+        else if (tipoEdificio.equalsIgnoreCase("piscina")) {
+            this.piscina.add(new Piscina(this));
+        }
+        else if (tipoEdificio.equalsIgnoreCase("pista de deporte")) {
+            this.pistadeporte.add(new PistaDeporte(this));
         } else {
-            System.out.println(Valor.YELLOW + "Debes ser dueño de todo el grupo para poder construir." + Valor.RESET);
+            consola.error("Tipo de edificio incorrecto. No se edifica nada.");
         }
     }
-}
+    /**
+     * Aplica la acción de la casilla al jugador que ha caído en ella: pagar el
+     * alquiler si es una propiedad de otro jugador, pagar el impuesto al bote del
+     * Parking, cobrar el bote, ir a la Cárcel...
+     *
+     * @param actual  Jugador cuyo avatar ha caído en la casilla.
+     * @param banca   La banca, para ciertas comprobaciones.
+     * @param tirada  Valor de la tirada, para calcular el alquiler de los servicios.
+     * @param parking Casilla del Parking, donde se deposita lo que se paga en
+     *                impuestos.
+     * @return {@code true} si el jugador es solvente (ha podido pagar sus deudas);
+     *         {@code false} si no.
+     */
+    @Override
+    public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
+        // Sin dueño (es de la banca) o es suya: no paga nada; o está hipotecada
+        if (this.getDuenho() == banca || this.getDuenho() == actual || this.isHipotecada()) {
+            return true;
+        }
+        float alquiler = impuesto;
+        if (grupo.esDuenhoGrupo(this.getDuenho()) && this.getNumEdificios() == 0) {
+            alquiler = impuesto * 2;
+        }
+        // ¿Puede pagar?
+        if (actual.getFortuna() < alquiler) {
+            System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler
+                    + "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
 
+            return false;
+        }
+        //Paga
+        actual.sumarFortuna(-alquiler);
+        actual.sumarPagoDeAlquileres(alquiler);//Estadística
+        actual.sumarGastos(alquiler);
+        this.getDuenho().sumarFortuna(alquiler);
+        this.getDuenho().sumarCobroDeAlquileres(alquiler);
+        this.sumarDineroGenerado(alquiler);
+        System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        return true;
+    }
+}

@@ -31,6 +31,28 @@ public abstract class Casilla {
      */
     public abstract String infoCasilla();
 
+    /**
+     * Aplica la acción de la casilla al jugador que ha caído en ella: pagar el
+     * alquiler si es una propiedad de otro jugador, pagar el impuesto al bote del
+     * Parking, cobrar el bote, ir a la Cárcel...
+     *
+     * @param actual  Jugador cuyo avatar ha caído en la casilla.
+     * @param banca   La banca, para ciertas comprobaciones.
+     * @param tirada  Valor de la tirada, para calcular el alquiler de los servicios.
+     * @param parking Casilla del Parking, donde se deposita lo que se paga en
+     *                impuestos.
+     * @return {@code true} si el jugador es solvente (ha podido pagar sus deudas);
+     *         {@code false} si no.
+     */
+    public abstract boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking);
+
+    /**
+     * Devuelve una cadena con el tipo de casilla, según su clase.
+     *
+     * @return Texto con la información de la casilla.
+     */
+    public abstract String getTipo();
+
     public boolean estaAvatar(Avatar avatar) {
         return this.avatares.contains(avatar);
     }
@@ -105,4 +127,5 @@ public abstract class Casilla {
     public int getVecesVisitada() {
         return this.vecesVisitada;
     }
+
 }

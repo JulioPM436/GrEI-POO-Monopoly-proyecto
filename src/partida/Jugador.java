@@ -18,7 +18,7 @@ public class Jugador {
     private boolean enCarcel; //Será true si el jugador está en la carcel
     private int tiradasCarcel; //Cuando está en la carcel, contará las tiradas sin éxito que ha hecho allí para intentar salir (se usa para limitar el numero de intentos).
     private int vueltas; //Cuenta las vueltas dadas al tablero.
-    private ArrayList<Casilla> propiedades; //Propiedades que posee el jugador.
+    private ArrayList<Propiedad> propiedades; //Propiedades que posee el jugador.
 
 
     //ESTADÍSITCAS (Atributos también):
@@ -95,7 +95,7 @@ public class Jugador {
      *
      * @param casilla Casilla que se añade.
      */
-    public void anhadirPropiedad(Casilla casilla) {
+    public void anhadirPropiedad(Propiedad casilla) {
         if (casilla == null) {
             return;
         }
@@ -109,7 +109,7 @@ public class Jugador {
      *
      * @param casilla Casilla que se quita.
      */
-    public void eliminarPropiedad(Casilla casilla) {
+    public void eliminarPropiedad(Propiedad casilla) {
         if (casilla == null) {
             return;
         }
@@ -198,7 +198,7 @@ public class Jugador {
         this.tiradasCarcel = tiradasCarcel;
     }
 
-    public ArrayList<Casilla> getPropiedades() {
+    public ArrayList<Propiedad> getPropiedades() {
         return propiedades;
     }
 
@@ -217,14 +217,17 @@ public class Jugador {
     public float getFortunaTotal() {
         float fortuna_total = 0;
         fortuna_total += this.fortuna;
-        for (Casilla c : this.getPropiedades()) {
+        for (Propiedad c : this.getPropiedades()) {
             if (c != null) {
-                fortuna_total += c.getValorEdificios();
-                fortuna_total += c.getValor();
+                if (c.getTipo().equalsIgnoreCase("Solar")) {
+                    Solar c1 = (Solar) c;
+                    fortuna_total += c1.getValorEdificios();
+                    fortuna_total += c1.getValor();
+                } else {
+                    fortuna_total += c.getValor();
+                }
             }
         }
         return fortuna_total;
     }
 }
-
-

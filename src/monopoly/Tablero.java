@@ -12,10 +12,11 @@ import java.util.HashMap;
  */
 public class Tablero {
     //Atributos.
-    private ArrayList<ArrayList<Casilla>> posiciones; //Posiciones del tablero: se define como un arraylist de arraylists de casillas (uno por cada lado del tablero).
-    private HashMap<String, Grupo> grupos; //Grupos del tablero, almacenados como un HashMap con clave String (será el color del grupo).
+    //Posiciones del tablero: se define como un arraylist de arraylists de casillas (uno por cada lado del tablero).
+    private ArrayList<ArrayList<Casilla>> posiciones;
+    //Grupos del tablero, almacenados como un HashMap con clave String (será el color del grupo).
+    private HashMap<String, Grupo> grupos;
     private Jugador banca; //Un jugador que será la banca.
-    private int ultimoIdCasa, ultimoIdHotel, ultimoIdPiscina, ultimoIdPistadeporte; // El número de ID más alto creado.
 
     /**
      * Crea el tablero con todas sus casillas, que tienen a la banca como dueña
@@ -40,7 +41,7 @@ public class Tablero {
     }
 
     /**
-     * Devuelve los grupos s del tablero, organizadas en una lista por cada lado.
+     * Devuelve los grupos del tablero, organizadas en una lista por cada lado.
      *
      * @return Lista con las cuatro listas de casillas, una por lado.
      */
@@ -62,9 +63,6 @@ public class Tablero {
     /**
      * Crea las casillas del lado norte del tablero (la fila de arriba).
      */
-    /**
-     * Crea las casillas del lado norte del tablero (la fila de arriba).
-     */
     private void insertarLadoNorte() {
         ArrayList<Casilla> norte = new ArrayList<>();
 
@@ -80,8 +78,8 @@ public class Tablero {
         norte.add(new Solar("Solar17", 30, Valor.SOLAR_PRECIOS[30], this.banca, Valor.SOLAR_ALQUILERES[30]));
 
         this.posiciones.add(norte);
-        this.grupos.put("Rojo", new Grupo((Propiedad) norte.get(1), (Propiedad) norte.get(3), (Propiedad) norte.get(4), Valor.RED));
-        this.grupos.put("Blanco", new Grupo((Propiedad) norte.get(6), (Propiedad) norte.get(7), (Propiedad) norte.get(9), Valor.WHITE));
+        this.grupos.put("Rojo", new Grupo((Solar) norte.get(1), (Solar) norte.get(3), (Solar) norte.get(4), Valor.RED));
+        this.grupos.put("Blanco", new Grupo((Solar) norte.get(6), (Solar) norte.get(7), (Solar) norte.get(9), Valor.WHITE));
     }
 
     /**
@@ -102,8 +100,8 @@ public class Tablero {
         sur.add(new Solar("Solar5", 10, Valor.SOLAR_PRECIOS[10], this.banca, Valor.SOLAR_ALQUILERES[10]));
 
         this.posiciones.add(sur);
-        this.grupos.put("Negro", new Grupo((Propiedad) sur.get(1), (Propiedad) sur.get(3), Valor.BLACK));
-        this.grupos.put("Cian", new Grupo((Propiedad) sur.get(6), (Propiedad) sur.get(8), (Propiedad) sur.get(9), Valor.CYAN));
+        this.grupos.put("Negro", new Grupo((Solar) sur.get(1), (Solar) sur.get(3), Valor.BLACK));
+        this.grupos.put("Cian", new Grupo((Solar) sur.get(6), (Solar) sur.get(8), (Solar) sur.get(9), Valor.CYAN));
     }
 
     /**
@@ -124,8 +122,8 @@ public class Tablero {
         oeste.add(new Solar("Solar11", 20, Valor.SOLAR_PRECIOS[20], this.banca, Valor.SOLAR_ALQUILERES[20]));
 
         this.posiciones.add(oeste);
-        this.grupos.put("Morado", new Grupo((Propiedad) oeste.get(1), (Propiedad) oeste.get(3), (Propiedad) oeste.get(4), Valor.PURPLE));
-        this.grupos.put("Amarillo", new Grupo((Propiedad) oeste.get(6), (Propiedad) oeste.get(8), (Propiedad) oeste.get(9), Valor.YELLOW));
+        this.grupos.put("Morado", new Grupo((Solar) oeste.get(1), (Solar) oeste.get(3), (Solar) oeste.get(4), Valor.PURPLE));
+        this.grupos.put("Amarillo", new Grupo((Solar) oeste.get(6), (Solar) oeste.get(8), (Solar) oeste.get(9), Valor.YELLOW));
     }
 
     /**
@@ -146,8 +144,8 @@ public class Tablero {
         este.add(new Solar("Solar22", 40, Valor.SOLAR_PRECIOS[40], this.banca, Valor.SOLAR_ALQUILERES[40]));
 
         this.posiciones.add(este);
-        this.grupos.put("Verde", new Grupo((Propiedad) este.get(1), (Propiedad) este.get(2), (Propiedad) este.get(4), Valor.GREEN));
-        this.grupos.put("Azul", new Grupo((Propiedad) este.get(7), (Propiedad) este.get(9), Valor.BLUE));
+        this.grupos.put("Verde", new Grupo((Solar) este.get(1), (Solar) este.get(2), (Solar) este.get(4), Valor.GREEN));
+        this.grupos.put("Azul", new Grupo((Solar) este.get(7), (Solar) este.get(9), Valor.BLUE));
     }
 
     /**
@@ -222,8 +220,9 @@ public class Tablero {
         while (texto.length() < 10) {
             texto += " ";
         }
-        if (c.getGrupo() != null) {
-            return c.getGrupo().getColorGrupo() + texto + Valor.RESET;
+        if (c.getTipo().equalsIgnoreCase("Solar")) {
+            Solar c1 = (Solar) c;
+            return c1.getGrupo().getColorGrupo() + texto + Valor.RESET;
         }
         return texto;
 
@@ -267,27 +266,5 @@ public class Tablero {
             }
         }
         return null;
-    }
-
-    // Estos generan el ID para un edificio, e incrementa el registro de ID más alto.
-    public String generarIDcasa() {
-        String ID = "casa-" + (ultimoIdCasa+1);
-        ultimoIdCasa += 1;
-        return ID;
-    }
-    public String generarIDhotel() {
-        String ID = "hotel-" + (ultimoIdHotel+1);
-        ultimoIdHotel += 1;
-        return ID;
-    }
-    public String generarIDpiscina() {
-        String ID = "piscina-" + (ultimoIdPiscina+1);
-        ultimoIdPiscina += 1;
-        return ID;
-    }
-    public String generarIDpistadeporte() {
-        String ID = "pistadeporte-" + (ultimoIdPistadeporte+1);
-        ultimoIdPistadeporte += 1;
-        return ID;
     }
 }

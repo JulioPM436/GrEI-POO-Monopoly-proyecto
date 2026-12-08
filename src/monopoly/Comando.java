@@ -107,7 +107,7 @@ public interface Comando {
      * @param partes Comando troceado por espacios: {@code partes[1]} es el tipo
      *               de edificio.
      */
-    void edificar(String[] partes);
+    void construir(String[] partes);
 
     /**
      * Intenta cobrar una cantidad al jugador. Si no tiene dinero suficiente, se lo
