@@ -150,7 +150,7 @@ public interface Comando {
     /**
      * Ejecuta el comando {@code describir <casilla>}: muestra la información de la
      * casilla, con un formato distinto según su tipo. Las casillas de Suerte, Caja
-     * de Comunidad e IrCarcel no se pueden describir.
+     * de CajaComunidad e IrCarcel no se pueden describir.
      *
      * @param nombre Nombre de la casilla que se quiere describir.
      */
@@ -220,13 +220,13 @@ public interface Comando {
     ////////////////////////////////////////////////// CARTAS //////////////////////////////////////////////////////////
 
     /**
-     * Saca la siguiente carta de Suerte o de Caja de Comunidad, muestra su
+     * Saca la siguiente carta de Suerte o de Caja de CajaComunidad, muestra su
      * descripción y aplica su acción al jugador. Las cartas de cada mazo salen en
      * orden y, después de la última, se vuelve a empezar por la primera.
      *
      * @param j    Jugador que ha caído en la casilla.
      * @param tipo Tipo de la casilla en la que ha caído (Suerte o Caja de
-     *             Comunidad), que indica de qué mazo se saca la carta.
+     *             CajaComunidad), que indica de qué mazo se saca la carta.
      */
     void sacarCarta(Jugador j, String tipo);
 

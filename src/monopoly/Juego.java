@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import partida.*;
 import java.util.Objects;
 import java.util.StringJoiner;
+import cartas.*;
 
 /**
  * El menú contiene todo lo necesario para crear la partida.
@@ -25,7 +26,7 @@ public class Juego {
     private boolean tirado; //Booleano para comprobar si el jugador que tiene el turno ha tirado o no.
     private boolean solvente; //Booleano para comprobar si el jugador que tiene el turno ha pagado sus deudas.
     private int numCartaSuerte = 0; //Última carta de Suerte que ha salido (0 = ninguna todavía).
-    private int numCartaComunidad = 0; //Última carta de Caja de Comunidad que ha salido.
+    private int numCartaComunidad = 0; //Última carta de Caja de CajaComunidad que ha salido.
     // Textos de las cartas (Apéndice A). La carta 1 está en la posición 0 del array.
     private static final String[] CARTAS_SUERTE = {
             "Decides hacer un viaje de placer. Avanza hasta Solar19. Si pasas por la casilla de Salida, cobra 2.000.000€.",
@@ -48,6 +49,12 @@ public class Juego {
             "Ve a Solar20 para disfrutar del San Fermín. Si pasas por la casilla de Salida, cobra 2.000.000€."
     };
     public static final ConsolaNormal consola = new ConsolaNormal();
+
+    //atributos para cartas
+    private ArrayList<Carta> cartasSuerte= new ArrayList<>();
+    private ArrayList<Carta> cartasComunidad= new ArrayList<>();
+
+
     // Constructor del menú.
     public Juego(){
         this.banca = new Jugador();
@@ -59,6 +66,13 @@ public class Juego {
         this.solvente = true;
         this.jugadores = new ArrayList<>();
         this.avatares = new ArrayList<>();
+        // Se crean los mazos de cartas: cada carta con su número, su texto y el juego
+        for (int i = 0; i < CARTAS_SUERTE.length; i++) {
+            cartasSuerte.add(new cartas.Suerte(i + 1, CARTAS_SUERTE[i], this));
+        }
+        for (int i = 0; i < CARTAS_COMUNIDAD.length; i++) {
+            cartasComunidad.add(new cartas.CajaComunidad(i + 1, CARTAS_COMUNIDAD[i], this));
+        }
         iniciarPartida();
     }
 
@@ -378,7 +392,7 @@ public class Juego {
      * @return El jugador al que le toca jugar, o {@code null} si todavía no hay
      *         jugadores en la partida.
      */
-    private Jugador getJugadorActual() {
+    public Jugador getJugadorActual() {
         if (jugadores == null || jugadores.isEmpty()) {
             return null;
         }
@@ -525,7 +539,7 @@ public class Juego {
      * @param nombreDestino Casilla a la que tiene que llegar.
      * @param puedeCobrarSalida aaaaaa
      */
-    private void moverHasta(Jugador j, String nombreDestino, boolean puedeCobrarSalida) {
+    public void moverHasta(Jugador j, String nombreDestino, boolean puedeCobrarSalida) {
         Avatar av = j.getAvatar();
         Casilla origen = av.getLugar();
         Casilla destino = tablero.encontrar_casilla(nombreDestino);
@@ -546,7 +560,7 @@ public class Juego {
         destino.incrementarVecesVisitada();
         consola.tablero(tablero);
 
-        if (destino.getTipo().equals("Suerte") || destino.getTipo().equals("Comunidad")) {
+        if (destino.getTipo().equals("Suerte") || destino.getTipo().equals("CajaComunidad")) {
             sacarCarta(j, destino.getTipo());
         } else {
             solvente = destino.evaluarCasilla(j, banca, 0, (Parking) tablero.getCasillaPorPosicion(21));
@@ -568,7 +582,7 @@ public class Juego {
         if (casilla.getNombre().equals("IrCarcel")) {
             consola.imprimir("Has caído en IrCarcel: el avatar se coloca en la casilla de Cárcel.");
             actual.encarcelar(tablero.getPosiciones());
-        } else if (casilla.getTipo().equals("Suerte") || casilla.getTipo().equals("Comunidad")) {
+        } else if (casilla.getTipo().equals("Suerte") || casilla.getTipo().equals("CajaComunidad")) {
             sacarCarta(actual, casilla.getTipo());
         }
 
@@ -1173,7 +1187,7 @@ public class Juego {
      *         suficiente.
      */
 
-    private boolean pagar(Jugador actual, float cantidad) {
+    public boolean pagar(Jugador actual, float cantidad) {
         if (actual.getFortuna() < cantidad) {
             consola.warning(actual.getNombre() + " no puede pagar " + (long) cantidad
                     + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
@@ -1188,145 +1202,36 @@ public class Juego {
     ////////////////////////////////////////////////// CARTAS //////////////////////////////////////////////////////////
 
     /**
-     * Saca la siguiente carta de Suerte o de Caja de Comunidad, muestra su
+     * Saca la siguiente carta de Suerte o de Caja de CajaComunidad, muestra su
      * descripción y aplica su acción al jugador. Las cartas de cada mazo salen en
      * orden y, después de la última, se vuelve a empezar por la primera.
      *
      * @param j    Jugador que ha caído en la casilla.
      * @param tipo Tipo de la casilla en la que ha caído (Suerte o Caja de
-     *             Comunidad), que indica de qué mazo se saca la carta.
+     *             CajaComunidad), que indica de qué mazo se saca la carta.
      */
     //metodo para seleccionar la carta
     private void sacarCarta(Jugador j, String tipo){
+        Carta carta;
         if (tipo.equals("Suerte")){
+            // Siguiente carta del mazo de Suerte; después de la 7 vuelve a la 1
             if (numCartaSuerte == 7){
                 numCartaSuerte = 0;
             }
             numCartaSuerte ++;
-            switch (numCartaSuerte) {
-                case 1:
-                    consola.imprimir(CARTAS_SUERTE[0]);
-                    moverHasta(j,"Solar19", true);
-                    break;
-
-                case 2:
-                    consola.imprimir(CARTAS_SUERTE[1]);
-                    j.encarcelar(tablero.getPosiciones());
-                    break;
-
-                case 3:
-                    consola.imprimir(CARTAS_SUERTE[2]);
-                    j.sumarFortuna(1000000);
-                    j.sumarPremiosInversionesOBote(1000000);
-                    break;
-
-                case 4:
-                    consola.imprimir(CARTAS_SUERTE[3]);
-                    int numJugadores = jugadores.size();
-
-                    // Paga a todos los demás de una vez
-                    solvente = pagar(j, 250000 * (numJugadores - 1));
-
-                    // Solo si ha podido pagar, cada jugador recibe su parte
-                    if (solvente) {
-                        j.sumarPagoTasasEImpuestos(250000 * (numJugadores - 1));
-                        for (int i = 0; i < numJugadores; i++) {
-                            Jugador jey = jugadores.get(i);
-                            if (jey != j) {
-                                jey.sumarFortuna(250000);
-                            }
-                        }
-                    }
-                    break;
-
-                case 5:
-                    consola.imprimir(CARTAS_SUERTE[4]);
-                    Avatar av = j.getAvatar();
-                    Casilla cas_act = av.getLugar();
-                    int pos_tres_atras = cas_act.getPosicion() - 3;
-                    String nombre_cas_tres_atras = tablero.getCasillaPorPosicion(pos_tres_atras).getNombre();
-                    moverHasta(j,nombre_cas_tres_atras, false);
-                    break;
-
-                case 6:
-                    consola.imprimir(CARTAS_SUERTE[5]);
-                    solvente = pagar(j, 150000);
-                    if (solvente) {
-                        j.sumarPagoTasasEImpuestos(150000);
-                    }
-                    break;
-
-                case 7:
-                    consola.imprimir(CARTAS_SUERTE[6]);
-                    Propiedad trans = (Propiedad) transporteMasCercano(j.getAvatar().getLugar());
-
-                    // Va al transporte: aquí ya paga el alquiler normal si tiene dueño
-                    moverHasta(j, trans.getNombre(), true);
-
-                    // Si tiene dueño, paga otra vez lo mismo para que sea el doble
-                    Jugador duenho = trans.getDuenho();
-                    if (solvente && duenho != banca && duenho != j && !trans.isHipotecada()) {
-                        solvente = pagar(j, 250000);
-                        if (solvente) {
-                            duenho.sumarFortuna(250000);
-                            j.sumarPagoDeAlquileres(250000);
-                            duenho.sumarCobroDeAlquileres(250000);
-                            consola.imprimir("Por la carta, " + j.getNombre() + " paga otros 250000€ a "
-                                    + duenho.getNombre() + " (el doble del alquiler).");
-                        }
-                    }
-                    break;
-                default:
-                    consola.imprimir("ERROR, esto no es una posicion de carta valida, esto nunca lo deberia leer el ususario");
-                    break;
-            }
+            carta = cartasSuerte.get(numCartaSuerte - 1);
         }
         else{
+            // Siguiente carta del mazo de Comunidad; después de la 6 vuelve a la 1
             if (numCartaComunidad == 6){
                 numCartaComunidad = 0;
             }
             numCartaComunidad ++;
-            switch (numCartaComunidad) {
-                case 1:
-                    consola.imprimir(CARTAS_COMUNIDAD[0]);
-                    solvente = pagar(j, 500000);
-                    if (solvente) {
-                        j.sumarPagoTasasEImpuestos(500000);
-                    }
-                    break;
-
-                case 2:
-                    consola.imprimir(CARTAS_COMUNIDAD[1]);
-                    j.encarcelar(tablero.getPosiciones());
-                    break;
-
-                case 3:
-                    consola.imprimir(CARTAS_COMUNIDAD[2]);
-                    moverHasta(j,"Salida", true);
-                    break;
-
-                case 4:
-                    consola.imprimir(CARTAS_COMUNIDAD[3]);
-                    j.sumarFortuna(500000);
-                    j.sumarPremiosInversionesOBote(500000);
-                    break;
-
-                case 5:
-                    consola.imprimir(CARTAS_COMUNIDAD[4]);
-                    moverHasta(j,"Solar1", false);
-                    break;
-
-                case 6:
-                    consola.imprimir(CARTAS_COMUNIDAD[5]);
-                    moverHasta(j,"Solar20", true);
-                    break;
-
-                default:
-                    consola.imprimir("ERROR, esto no es una posicion de carta valida, esto nunca lo deberia leer el ususario");
-                    break;
-            }
-
+            carta = cartasComunidad.get(numCartaComunidad - 1);
         }
+
+        consola.imprimir(carta.getTexto());   // se muestra la carta
+        carta.accion();
     }
 
     /**
@@ -1337,7 +1242,7 @@ public class Juego {
      * @param desde Casilla desde la que se empieza a buscar.
      * @return La primera casilla de transporte que se encuentra.
      */
-    private Casilla transporteMasCercano(Casilla desde) {
+    public Casilla transporteMasCercano(Casilla desde) {
         int indice = desde.getPosicion() - 1;
         for (int i = 1; i <= 40; i++) {
             Casilla c = casillaEnIndice((indice + i) % 40);
@@ -1372,7 +1277,7 @@ public class Juego {
     /**
      * Ejecuta el comando {@code describir <casilla>}: muestra la información de la
      * casilla, con un formato distinto según su tipo. Las casillas de Suerte, Caja
-     * de Comunidad e IrCarcel no se pueden describir.
+     * de CajaComunidad e IrCarcel no se pueden describir.
      *
      * @param nombre Nombre de la casilla que se quiere describir.
      */
@@ -1846,5 +1751,31 @@ public class Juego {
         return resultado;
     }
 
+    // ===== Getters y setters =====
+    // Los usan las cartas para actuar sobre la partida.
+
+    public Tablero getTablero() {
+        return tablero;
+    }
+
+    public ArrayList<Jugador> getJugadores() {
+        return jugadores;
+    }
+
+    public Jugador getBanca() {
+        return banca;
+    }
+
+    public boolean isSolvente() {
+        return solvente;
+    }
+
+    public void setSolvente(boolean solvente) {
+        this.solvente = solvente;
+    }
+
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
+
+
+

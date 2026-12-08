@@ -14,7 +14,7 @@ public class CajaComunidad extends Accion {
 
     @Override
     public String getTipo() {
-        return "Comunidad";
+        return "CajaComunidad";
     }
 
     /**
