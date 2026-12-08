@@ -26,7 +26,9 @@ public class Juego {
     private boolean tirado; //Booleano para comprobar si el jugador que tiene el turno ha tirado o no.
     private boolean solvente; //Booleano para comprobar si el jugador que tiene el turno ha pagado sus deudas.
     private int numCartaSuerte = 0; //Última carta de Suerte que ha salido (0 = ninguna todavía).
-    private int numCartaComunidad = 0; //Última carta de Caja de CajaComunidad que ha salido.
+    private int numCartaComunidad = 0; //Última carta de Caja de Comunidad que ha salido.
+
+    private ArrayList<Trato> tratos = new ArrayList<>();
     // Textos de las cartas (Apéndice A). La carta 1 está en la posición 0 del array.
     private static final String[] CARTAS_SUERTE = {
             "Decides hacer un viaje de placer. Avanza hasta Solar19. Si pasas por la casilla de Salida, cobra 2.000.000€.",
@@ -1691,6 +1693,69 @@ public class Juego {
 
 
 
+    private void proponerTrato(String partes[]){
+        Jugador actual = getJugadorActual();
+
+
+        String nombreReceptor = partes[1].substring(0, partes[1].length() - 1);
+        Jugador receptor = buscarjugador(nombreReceptor);
+        if (receptor == null || receptor == actual) {
+            consola.warning("Jugador receptor no válido.");
+            return;
+        }
+
+        // Juntar desde partes[3] en adelante
+        String texto = "";
+        for (int i = 3; i < partes.length; i++) {
+            texto += partes[i] + " ";
+        }
+
+        // Quitar paréntesis y separar por la coma
+        String[] mitades = texto.replace("(", "").replace(")", "").split(",");
+        if (mitades.length != 2) {
+            consola.error("trato <jugador>: cambiar (<oferta>, <demanda>)");
+            return;
+        }
+
+        String ladoOferta = mitades[0].trim();
+        String ladoDemanda = mitades[1].trim();
+
+        Propiedad propOfrecida = extraerPropiedad(ladoOferta);
+        float dineroOfrecido = extraerDinero(ladoOferta);
+
+        Propiedad propDeseada = extraerPropiedad(ladoDemanda);
+        float dineroDeseado = extraerDinero(ladoDemanda);
+
+        if (propOfrecida == null && propDeseada == null) {
+            consola.warning("El trato debe incluir al menos una propiedad.");
+            return;
+        }
+
+        // 3. Validar dueños, edificios y saldo
+        if (!validarTrato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada)) {
+            return;
+        }
+
+        // 4. Crear, guardar e imprimir el trato
+        Trato nuevo = new Trato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada, dineroDeseado);
+        tratos.add(nuevo);
+        consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta()
+                + " y tú me das " + nuevo.resumenDemanda() + "?");
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
         ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
         //////////////////////////////////////////// BÚSQUEDAS AUXILIARES //////////////////////////////////////////////////
 
@@ -1774,6 +1839,30 @@ public class Juego {
         this.solvente = solvente;
     }
 
+
+    private Propiedad extraerPropiedad(String lado) {
+        String[] elementos = lado.split(" y ");
+        for (String elem : elementos) {
+            elem = elem.trim();
+            Casilla c = tablero.encontrar_casilla(elem);
+            if (c instanceof Propiedad p) {
+                return p;
+            }
+        }
+        return null;
+    }
+
+    private float extraerDinero(String lado) {
+        String[] elementos = lado.split(" y ");
+        for (String elem : elementos) {
+            elem = elem.trim();
+            try {
+                return Float.parseFloat(elem);
+            } catch (NumberFormatException ignored) {
+            }
+        }
+        return 0f;
+    }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
 
