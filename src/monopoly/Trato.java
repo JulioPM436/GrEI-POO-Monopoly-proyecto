@@ -37,6 +37,13 @@ public class Trato {
         return s;
     }
 
+    public String resumenDemanda() {
+        String s = "";
+        if (propDeseada != null) s += propDeseada.getNombre();
+        if (dineroDeseado > 0) s += (s.isEmpty() ? "" : " y ") + (long) dineroDeseado + "€";
+        return s;
+    }
+
     @Override
     public String toString() {
         return "{\n" +

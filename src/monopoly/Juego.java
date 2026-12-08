@@ -205,6 +205,20 @@ public class Juego {
                         consola.error("listar jugadores|avatares|enventa|edificios [<color>]");
                 }
                 break;
+            case "trato":
+                proponerTrato(partes);
+                break;
+            case "tratos":
+                listarTratos();
+                break;
+            case "aceptar":
+                if (partes.length == 2) aceptarTrato(partes[1]);
+                else consola.error("aceptar <idTrato>");
+                break;
+            case "eliminar":
+                if (partes.length == 2) eliminarTrato(partes[1]);
+                else consola.error("eliminar <idTrato>");
+                break;
             case "salir":
                 if (partes[1].equals("carcel")) {
                     salirCarcel();
@@ -1717,7 +1731,7 @@ public class Juego {
             return;
         }
 
-        String ladoOferta = mitades[0].trim();
+        String ladoOferta = mitades[0].trim(); //La funcion trim sirve para eliminar los espacios delante y detrás
         String ladoDemanda = mitades[1].trim();
 
         Propiedad propOfrecida = extraerPropiedad(ladoOferta);
@@ -1739,8 +1753,63 @@ public class Juego {
         // 4. Crear, guardar e imprimir el trato
         Trato nuevo = new Trato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada, dineroDeseado);
         tratos.add(nuevo);
-        consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta()
-                + " y tú me das " + nuevo.resumenDemanda() + "?");
+        consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta() + " y tú me das " + nuevo.resumenDemanda() + "?");
+    }
+
+    private void aceptarTrato(String idTrato) {
+        Jugador actual = getJugadorActual();
+        Trato t = buscarTrato(idTrato);
+        if (t == null || t.getReceptor() != actual) {
+            consola.warning("Trato no encontrado o no dirigido a ti.");
+            return;
+        }
+
+        Jugador proponente = t.getProponente();
+        if (!validarTrato(proponente, actual, t.getPropOfrecida(), t.getDineroOfrecido(), t.getPropDeseada()) || actual.getFortuna() < t.getDineroDeseado()) {
+            consola.warning("No se cumplen las condiciones para aceptar el trato.");
+            return;
+        }
+
+        if (t.getPropOfrecida() != null) {
+            proponente.eliminarPropiedad(t.getPropOfrecida());
+            actual.anhadirPropiedad(t.getPropOfrecida());
+            t.getPropOfrecida().setDuenho(actual);
+        }
+        if (t.getPropDeseada() != null) {
+            actual.eliminarPropiedad(t.getPropDeseada());
+            proponente.anhadirPropiedad(t.getPropDeseada());
+            t.getPropDeseada().setDuenho(proponente);
+        }
+        proponente.sumarFortuna(t.getDineroDeseado() - t.getDineroOfrecido());
+        actual.sumarFortuna(t.getDineroOfrecido() - t.getDineroDeseado());
+
+        tratos.remove(t);
+        consola.imprimir("Se ha aceptado el " + t.getId() + ".");
+    }
+
+    private void eliminarTrato(String idTrato) {
+        Jugador actual = getJugadorActual();
+        Trato t = buscarTrato(idTrato);
+        if (t == null || (t.getProponente() != actual && t.getReceptor() != actual)) {
+            consola.warning("No puedes eliminar este trato.");
+            return;
+        }
+        tratos.remove(t);
+        consola.imprimir("Se ha eliminado el " + t.getId() + ".");
+    }
+
+    private void listarTratos() {
+        Jugador actual = getJugadorActual();
+        for (Trato t : tratos) {
+            if (t.getProponente() == actual || t.getReceptor() == actual) consola.imprimir(t.toString());
+        }
+    }
+
+    private Trato buscarTrato(String idTrato) {
+        for (Trato t : tratos) {
+            if (t.getId().equalsIgnoreCase(idTrato)) return t;
+        }
+        return null;
     }
 
 
@@ -1863,6 +1932,21 @@ public class Juego {
         }
         return 0f;
     }
+
+    private boolean validarTrato(Jugador proponente, Jugador receptor, Propiedad pOfrecida, float dOfrecido, Propiedad pDeseada) {
+        if (pOfrecida != null && (pOfrecida.getDuenho() != proponente || (pOfrecida instanceof Solar s && s.tieneEdificios()))) {
+            consola.warning("No se puede proponer el trato: " + pOfrecida.getNombre() + " no pertenece a " + proponente.getNombre() + " o tiene edificios.");
+            return false;
+        }
+        if (pDeseada != null && (pDeseada.getDuenho() != receptor || (pDeseada instanceof Solar s && s.tieneEdificios()))) {
+            consola.warning("No se puede proponer el trato: " + pDeseada.getNombre() + " no pertenece a " + receptor.getNombre() + " o tiene edificios.");
+            return false;
+        }
+        if (proponente.getFortuna() < dOfrecido) {
+            consola.warning(proponente.getNombre() + " no tiene suficiente dinero.");
+            return false;
+        }
+        return true;
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
 
