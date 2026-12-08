@@ -8,6 +8,7 @@ import partida.*;
 import java.util.Objects;
 import java.util.StringJoiner;
 import cartas.*;
+import excepciones.*;
 
 /**
  * El menú contiene todo lo necesario para crear la partida.
@@ -99,7 +100,7 @@ public class Juego {
      *
      * @param comando Línea de texto introducida por el usuario o leída de un fichero.
      */
-    private void analizarComando(String comando) {
+    private void analizarComando(String comando) throws MonopolyExcepcion{
         // Se trocea el comando introducido usando los espacios como separador.
         String[] partes = comando.trim().split("\\s+");
         // El primer argumento decide la clase de comando que es.
@@ -276,7 +277,11 @@ public class Juego {
     private void iniciarPartida() {
         while (true) {
             String linea = consola.leer("Introduce un comando: ");
-            analizarComando(linea);
+            try {
+                analizarComando(linea);
+            } catch (MonopolyExcepcion e) {
+                consola.warning(e.getMessage());
+            }
         }
     }
 
@@ -315,7 +320,11 @@ public class Juego {
                 // Si es un posible comando, lo imprime en pantalla para saber de qué es la salida.
                 consola.imprimir("$> " + linea);
                 // Llamada recursiva a analizarComando() para intentar ejecutar la línea.
-                analizarComando(linea);
+                try {
+                    analizarComando(linea);
+                } catch (MonopolyExcepcion e) {
+                    consola.warning(e.getMessage());
+                }
             } // Como se asume que lo de try puede fallar, se tiene el catch; un código que se lanza cuando falle
             //      el try. Si el archivo no pudiera leerse, saltaría esa excepción y dejaría de ejecutar más código.
             //   Imprime un mensaje de error.
@@ -941,7 +950,7 @@ public class Juego {
 
 
 
-    private void vender(String[] partes){
+    private void vender(String[] partes) throws MonopolyExcepcion{
         if (this.jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
             return;
@@ -972,10 +981,8 @@ public class Juego {
         }
         Solar casilla = (Solar) cas;
         if (casilla.getDuenho() != actual) {
-            assert actual != null;
-            consola.warning("No se pueden vender " + tipo + "s en " + casilla.getNombre()
+            throw new NoPropietarioExcepcion("No se pueden vender " + tipo + "s en " + casilla.getNombre()
                     + ". Esta propiedad no pertenece a " + actual.getNombre() + ".");
-            return;
         }
         int cantidad;
         try {
