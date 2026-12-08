@@ -1946,7 +1946,7 @@ public class Juego {
             consola.warning(proponente.getNombre() + " no tiene suficiente dinero.");
             return false;
         }
-        return true;
+        return true;}
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
 
