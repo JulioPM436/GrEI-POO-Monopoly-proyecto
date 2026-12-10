@@ -376,6 +376,7 @@ public class Juego implements Comando{
         tirado = false;
         lanzamientos = 0; //Ya está hecho en lanzarDados() pero bueno
         consola.imprimir("Le toca a " + Objects.requireNonNull(getJugadorActual()).getNombre());
+        listarTratos();
     }
 
     /**
@@ -1801,7 +1802,7 @@ public class Juego implements Comando{
     public void eliminarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
-        if (t == null || (t.getProponente() != actual && t.getReceptor() != actual)) {
+        if (t == null || (t.getProponente() != actual)) {
             throw new TratoExcepcion("No puedes eliminar este trato.");
         }
         tratos.remove(t);
