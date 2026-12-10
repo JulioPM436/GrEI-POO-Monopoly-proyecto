@@ -1,6 +1,7 @@
 package monopoly;
 
 import partida.Jugador;
+import excepciones.*;
 
 public abstract class Propiedad extends Casilla{
     private Jugador duenho; //Dueño de la casilla (por defecto sería la banca).
@@ -27,15 +28,12 @@ public abstract class Propiedad extends Casilla{
      * @param solicitante Jugador que compra la casilla.
      * @param banca       La banca, dueña de las casillas que aún no se han comprado.
      */
-    public void comprarCasilla (Jugador solicitante, Jugador banca){
+    public void comprarCasilla (Jugador solicitante, Jugador banca) throws MonopolyExcepcion {
         if (this.getDuenho() != banca) {
-            System.out.println(Valor.YELLOW + "No puedes comprar esta casilla porque es de otro jugador" + Valor.RESET);
-            return;
+            throw new PropiedadNoDisponibleExcepcion("No puedes comprar esta casilla porque es de otro jugador");
         } else if (solicitante.getFortuna()<this.getValor()){
-            System.out.println();
-            System.out.println(Valor.YELLOW + "No puedes comprar esta casilla porque no tienes saldo suficiente. |SALDO ACTUAL:"
-                    + solicitante.getFortuna() + Valor.RESET);
-            return;
+            throw new DineroInsuficienteExcepcion("No puedes comprar esta casilla porque no tienes saldo suficiente. |SALDO ACTUAL:"
+                    + solicitante.getFortuna());
         }
         solicitante.sumarFortuna(-this.valor);
         solicitante.sumarGastos(this.valor);

@@ -277,11 +277,38 @@ public class Juego {
     private void iniciarPartida() {
         while (true) {
             String linea = consola.leer("Introduce un comando: ");
-            try {
-                analizarComando(linea);
-            } catch (MonopolyExcepcion e) {
-                consola.warning(e.getMessage());
-            }
+            ejecutarComando(linea); // hace try y catch de las diferentes excepciones
+        }
+    }
+
+    /**
+     * Ejecuta un comando y, si falla, captura la excepción y la trata según su tipo.
+     * Los catch van del más concreto al más general.
+     */
+    private void ejecutarComando(String linea) {
+        try {
+            analizarComando(linea);
+        } catch (DineroInsuficienteExcepcion e) {
+            consola.warning(e.getMessage());
+            consola.imprimir("Puedes hipotecar alguna propiedad o declararte en bancarrota.");
+        } catch (AccionNoPermitidaExcepcion e) {
+            consola.warning(e.getMessage());
+            consola.imprimir("Escribe 'jugador' para ver a quién le toca.");
+        } catch (PropiedadExcepcion e) {
+            consola.warning(e.getMessage());
+            consola.imprimir("Escribe 'describir <casilla>' para ver su información.");
+        } catch (EdificioExcepcion e) {
+            consola.warning(e.getMessage());
+            consola.imprimir("Escribe 'listar edificios' para ver lo construido.");
+        } catch (ComandoExcepcion e) {
+            consola.error(e.getMessage());
+            consola.imprimir("Escribe 'help' para ver los comandos.");
+        } catch (TratoExcepcion e) {
+            consola.warning(e.getMessage());
+            consola.imprimir("El trato no se ha realizado.");
+        } catch (MonopolyExcepcion e) {
+            // Cualquier otro error del juego
+            consola.warning(e.getMessage());
         }
     }
 
@@ -319,12 +346,8 @@ public class Juego {
                 }
                 // Si es un posible comando, lo imprime en pantalla para saber de qué es la salida.
                 consola.imprimir("$> " + linea);
-                // Llamada recursiva a analizarComando() para intentar ejecutar la línea.
-                try {
-                    analizarComando(linea);
-                } catch (MonopolyExcepcion e) {
-                    consola.warning(e.getMessage());
-                }
+                // Ejecuta la línea; si falla, se avisa y se sigue con la siguiente.
+                ejecutarComando(linea);
             } // Como se asume que lo de try puede fallar, se tiene el catch; un código que se lanza cuando falle
             //      el try. Si el archivo no pudiera leerse, saltaría esa excepción y dejaría de ejecutar más código.
             //   Imprime un mensaje de error.
@@ -621,20 +644,17 @@ public class Juego {
      * fianza (500.000 €) y sale de la Cárcel, tras lo cual puede lanzar los dados.
      * Solo es posible si está en la Cárcel y tiene dinero suficiente.
      */
-    private void salirCarcel() {
+    private void salirCarcel() throws MonopolyExcepcion{
         if (jugadores.isEmpty()) {
-            consola.warning("Aún no hay jugadores en la partida.");
-            return;
+            throw new AccionNoPermitidaExcepcion("Aún no hay jugadores en la partida.");
         }
 
         if (!Objects.requireNonNull(getJugadorActual()).isEnCarcel()) {
-            consola.warning("El jugador actual no está en la cárcel");
-            return;
+            throw new AccionNoPermitidaExcepcion("El jugador actual no está en la cárcel");
         }
         float fianza = 500000f;
         if (getJugadorActual().getFortuna() < fianza) {
-            consola.warning("El jugador no tiene dinero suficiente para salir de la cárcel");
-            return;
+            throw new DineroInsuficienteExcepcion("El jugador no tiene dinero suficiente para salir de la cárcel");
         }
         getJugadorActual().sumarFortuna(-fianza);
         getJugadorActual().sumarPagoTasasEImpuestos(fianza);
@@ -657,23 +677,21 @@ public class Juego {
      *
      * @param nombre Nombre de la casilla que se quiere comprar.
      */
-    private void comprar(String nombre) {
+    private void comprar(String nombre) throws MonopolyExcepcion {
 
         if (jugadores.isEmpty()) {
-            consola.warning("Aún no hay jugadores en la partida.");
-            return;
+            throw new AccionNoPermitidaExcepcion("Aún no hay jugadores en la partida.");
         }
 
         if (!Objects.requireNonNull(getJugadorActual()).getAvatar().getLugar().getNombre().equalsIgnoreCase(nombre)) {
-            consola.warning("No se puede comprar está casilla");
-            return;
+            throw new PropiedadNoDisponibleExcepcion("No se puede comprar está casilla");
         }
 
         if (getJugadorActual().getAvatar().getLugar() instanceof Propiedad c) {
             c.comprarCasilla(getJugadorActual(), banca);
             consola.imprimir("Su fortuna actual es de " + (long) getJugadorActual().getFortuna() + "€.");
         } else {
-            consola.warning("No se puede comprar está casilla");
+            throw new PropiedadNoDisponibleExcepcion("No se puede comprar está casilla");
         }
     }
 
@@ -1007,8 +1025,7 @@ public class Juego {
                 // 2. Los tres casos
                 if (disponibles == 0) {
                     // no hay ninguna: avisar y salir
-                    consola.warning("No hay casas en " + casilla.getNombre() + ".");
-                    return;
+                    throw new SinEdificiosExcepcion("No hay casas en " + casilla.getNombre() + ".");
 
                 } else if (cantidad <= disponibles) {
                     // hay suficientes: se venden las que pide
@@ -1047,8 +1064,7 @@ public class Juego {
 
                 if (disponibles == 0) {
                     // No hay hotel: avisar y salir
-                    consola.warning("No hay hoteles en " + casilla.getNombre() + ".");
-                    return;
+                    throw new SinEdificiosExcepcion("No hay hoteles en " + casilla.getNombre() + ".");
 
                 } else if (cantidad <= disponibles) {
                     // Pide 1 y hay 1: se vende
@@ -1083,8 +1099,7 @@ public class Juego {
 
                 if (disponibles == 0) {
                     // No hay piscina: avisar y salir
-                    consola.warning("No hay piscinas en " + casilla.getNombre() + ".");
-                    return;
+                    throw new SinEdificiosExcepcion("No hay piscinas en " + casilla.getNombre() + ".");
 
                 } else if (cantidad <= disponibles) {
                     // Pide 1 y hay 1: se vende
@@ -1114,8 +1129,7 @@ public class Juego {
 
                 if (disponibles == 0) {
                     // No hay pista de deporte: avisar y salir
-                    consola.warning("No hay pistas de deporte en " + casilla.getNombre() + ".");
-                    return;
+                    throw new SinEdificiosExcepcion("No hay pistas de deporte en " + casilla.getNombre() + ".");
 
                 } else if (cantidad <= disponibles) {
                     // Pide 1 y hay 1: se vende
@@ -1152,30 +1166,25 @@ public class Juego {
      * @param nombrecasilla Nombre de la propiedad que se quiere listar.
      * @param jugadoractual Jugador que tiene el turno.
      */
-    private void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual){
+    private void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) throws MonopolyExcepcion {
         Casilla cas = this.tablero.encontrar_casilla(nombrecasilla);
 
         if(cas == null) {
-            consola.warning("No existe dicha casilla.");
-            return;
+            throw new NoEncontradoExcepcion("No existe dicha casilla.");
         }
         if (!(cas instanceof Propiedad casilla)) {
-            consola.warning("No es una propiedad.");
-            return;
+            throw new HipotecaExcepcion("No es una propiedad.");
         }
         if(casilla.getDuenho() != jugadoractual){
-            consola.warning(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
-                    "Esta casilla no pertenece al jugador actual.");
-            return;
+            throw new NoPropietarioExcepcion(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
+                    ". Esta casilla no pertenece al jugador actual.");
         }
         if(casilla.isHipotecada()){
-            consola.warning("Esta casilla ya está hipotecada.");
-            return;
+            throw new HipotecaExcepcion("Esta casilla ya está hipotecada.");
         }
         if ((casilla instanceof Solar s) && s.tieneEdificios()) {
-            consola.warning(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
+            throw new HipotecaExcepcion(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
                     ". Se deben vender todos los edificios antes.");
-            return;
         }
         casilla.setHipotecada(true);
         float sumaHipoteca = casilla.getValorHipoteca();
@@ -1714,15 +1723,14 @@ public class Juego {
 
 
 
-    private void proponerTrato(String partes[]){
+    private void proponerTrato(String partes[]) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
 
 
         String nombreReceptor = partes[1].substring(0, partes[1].length() - 1);
         Jugador receptor = buscarjugador(nombreReceptor);
         if (receptor == null || receptor == actual) {
-            consola.warning("Jugador receptor no válido.");
-            return;
+            throw new TratoExcepcion("Jugador receptor no válido.");
         }
 
         // Juntar desde partes[3] en adelante
@@ -1734,8 +1742,7 @@ public class Juego {
         // Quitar paréntesis y separar por la coma
         String[] mitades = texto.replace("(", "").replace(")", "").split(",");
         if (mitades.length != 2) {
-            consola.error("trato <jugador>: cambiar (<oferta>, <demanda>)");
-            return;
+            throw new ComandoInvalidoExcepcion("trato <jugador>: cambiar (<oferta>, <demanda>)");
         }
 
         String ladoOferta = mitades[0].trim(); //La funcion trim sirve para eliminar los espacios delante y detrás
@@ -1748,14 +1755,11 @@ public class Juego {
         float dineroDeseado = extraerDinero(ladoDemanda);
 
         if (propOfrecida == null && propDeseada == null) {
-            consola.warning("El trato debe incluir al menos una propiedad.");
-            return;
+            throw new TratoExcepcion("El trato debe incluir al menos una propiedad.");
         }
 
-        // 3. Validar dueños, edificios y saldo
-        if (!validarTrato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada)) {
-            return;
-        }
+        // 3. Validar dueños, edificios y saldo (si algo falla, lanza la excepción)
+        validarTrato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada);
 
         // 4. Crear, guardar e imprimir el trato
         Trato nuevo = new Trato(actual, receptor, propOfrecida, dineroOfrecido, propDeseada, dineroDeseado);
@@ -1763,18 +1767,18 @@ public class Juego {
         consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta() + " y tú me das " + nuevo.resumenDemanda() + "?");
     }
 
-    private void aceptarTrato(String idTrato) {
+    private void aceptarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
         if (t == null || t.getReceptor() != actual) {
-            consola.warning("Trato no encontrado o no dirigido a ti.");
-            return;
+            throw new TratoExcepcion("Trato no encontrado o no dirigido a ti.");
         }
 
         Jugador proponente = t.getProponente();
-        if (!validarTrato(proponente, actual, t.getPropOfrecida(), t.getDineroOfrecido(), t.getPropDeseada()) || actual.getFortuna() < t.getDineroDeseado()) {
-            consola.warning("No se cumplen las condiciones para aceptar el trato.");
-            return;
+        // Se vuelve a validar, por si algo ha cambiado desde que se propuso
+        validarTrato(proponente, actual, t.getPropOfrecida(), t.getDineroOfrecido(), t.getPropDeseada());
+        if (actual.getFortuna() < t.getDineroDeseado()) {
+            throw new TratoExcepcion(actual.getNombre() + " no tiene suficiente dinero.");
         }
 
         if (t.getPropOfrecida() != null) {
@@ -1794,12 +1798,11 @@ public class Juego {
         consola.imprimir("Se ha aceptado el " + t.getId() + ".");
     }
 
-    private void eliminarTrato(String idTrato) {
+    private void eliminarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
         if (t == null || (t.getProponente() != actual && t.getReceptor() != actual)) {
-            consola.warning("No puedes eliminar este trato.");
-            return;
+            throw new TratoExcepcion("No puedes eliminar este trato.");
         }
         tratos.remove(t);
         consola.imprimir("Se ha eliminado el " + t.getId() + ".");
@@ -1940,20 +1943,18 @@ public class Juego {
         return 0f;
     }
 
-    private boolean validarTrato(Jugador proponente, Jugador receptor, Propiedad pOfrecida, float dOfrecido, Propiedad pDeseada) {
+    // Comprueba que el trato se puede hacer; si no, lanza una TratoExcepcion
+    private void validarTrato(Jugador proponente, Jugador receptor, Propiedad pOfrecida, float dOfrecido, Propiedad pDeseada) throws MonopolyExcepcion {
         if (pOfrecida != null && (pOfrecida.getDuenho() != proponente || (pOfrecida instanceof Solar s && s.tieneEdificios()))) {
-            consola.warning("No se puede proponer el trato: " + pOfrecida.getNombre() + " no pertenece a " + proponente.getNombre() + " o tiene edificios.");
-            return false;
+            throw new TratoExcepcion("No se puede realizar el trato: " + pOfrecida.getNombre() + " no pertenece a " + proponente.getNombre() + " o tiene edificios.");
         }
         if (pDeseada != null && (pDeseada.getDuenho() != receptor || (pDeseada instanceof Solar s && s.tieneEdificios()))) {
-            consola.warning("No se puede proponer el trato: " + pDeseada.getNombre() + " no pertenece a " + receptor.getNombre() + " o tiene edificios.");
-            return false;
+            throw new TratoExcepcion("No se puede realizar el trato: " + pDeseada.getNombre() + " no pertenece a " + receptor.getNombre() + " o tiene edificios.");
         }
         if (proponente.getFortuna() < dOfrecido) {
-            consola.warning(proponente.getNombre() + " no tiene suficiente dinero.");
-            return false;
+            throw new TratoExcepcion("No se puede realizar el trato: " + proponente.getNombre() + " no tiene suficiente dinero.");
         }
-        return true;}
+    }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }
 
