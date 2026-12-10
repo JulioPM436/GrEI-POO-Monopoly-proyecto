@@ -13,7 +13,7 @@ import excepciones.*;
 /**
  * El menú contiene todo lo necesario para crear la partida.
  */
-public class Juego {
+public class Juego implements Comando{
 
     //Atributos:
     private ArrayList<Jugador> jugadores; //Jugadores de la partida.
@@ -237,7 +237,7 @@ public class Juego {
                 break;
 
             case "ver":
-                consola.tablero(tablero);
+                verTablero();
                 break;
             // Comandos auxiliares. Valor.ERROR_USO +
             case "help":
@@ -320,7 +320,7 @@ public class Juego {
      * @param partes Comando troceado por espacios: {@code partes[1]} es la ruta del
      *               fichero.
      */
-    private void procesarComandos(String[] partes){
+    public void procesarComandos(String[] partes){
         if (partes.length != 2) {
             consola.error("comandos <fichero>");
             return;
@@ -363,7 +363,7 @@ public class Juego {
      * Ejecuta el comando {@code acabar turno}: pasa el turno al siguiente jugador,
      * siguiendo el orden en que se dieron de alta, y lo muestra por pantalla.
      */
-    private void acabarTurno() {
+    public void acabarTurno() {
         if (jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
             return;
@@ -387,7 +387,7 @@ public class Juego {
      * @param partes Comando troceado por espacios: {@code partes[2]} es el nombre
      *               y {@code partes[3]} el tipo de avatar.
      */
-    private void crearJugador(String[] partes) {
+    public void crearJugador(String[] partes) {
         // Se comprueba que el formato del comando sea correcto, esto es, tiene 4 argumentos.
         if (partes.length == 4){
             // Se impide crear más jugadores si ya hay 4.
@@ -451,7 +451,7 @@ public class Juego {
      * Ejecuta el comando {@code jugador}: muestra el nombre y el avatar del jugador
      * que tiene el turno.
      */
-    private void turnoActual() {
+    public void turnoActual() {
         if (this.jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
             return;
@@ -475,7 +475,7 @@ public class Juego {
      *               {@code partes[2]} contiene los valores forzados con el formato
      *               {@code X+Y}.
      */
-    private void lanzarDados(String[] partes) {
+    public void lanzarDados(String[] partes) {
         if (jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
             return;
@@ -644,7 +644,7 @@ public class Juego {
      * fianza (500.000 €) y sale de la Cárcel, tras lo cual puede lanzar los dados.
      * Solo es posible si está en la Cárcel y tiene dinero suficiente.
      */
-    private void salirCarcel() throws MonopolyExcepcion{
+    public void salirCarcel() throws MonopolyExcepcion{
         if (jugadores.isEmpty()) {
             throw new AccionNoPermitidaExcepcion("Aún no hay jugadores en la partida.");
         }
@@ -677,7 +677,7 @@ public class Juego {
      *
      * @param nombre Nombre de la casilla que se quiere comprar.
      */
-    private void comprar(String nombre) throws MonopolyExcepcion {
+    public void comprar(String nombre) throws MonopolyExcepcion {
 
         if (jugadores.isEmpty()) {
             throw new AccionNoPermitidaExcepcion("Aún no hay jugadores en la partida.");
@@ -704,7 +704,7 @@ public class Juego {
      * @param nombrecasilla Nombre de la propiedad que se quiere deshipotecar.
      * @param jugadorActual Jugador que tiene el turno.
      */
-    private void deshipotecar(String nombrecasilla, Jugador jugadorActual){
+    public void deshipotecar(String nombrecasilla, Jugador jugadorActual){
         Casilla cas = this.tablero.encontrar_casilla(nombrecasilla);
         if (cas == null) {
             consola.warning("No existe ninguna casilla con el nombre: " + nombrecasilla);
@@ -755,7 +755,7 @@ public class Juego {
      * @param partes Comando troceado por espacios: {@code partes[1]} es el tipo
      *               de edificio.
      */
-    private void construir(String[] partes) {
+    public void construir(String[] partes) {
         // Lógicamente deben haber dos jugadores para empezar la partida.
         if (this.jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
@@ -968,7 +968,7 @@ public class Juego {
 
 
 
-    private void vender(String[] partes) throws MonopolyExcepcion{
+    public void vender(String[] partes) throws MonopolyExcepcion{
         if (this.jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
             return;
@@ -1166,7 +1166,7 @@ public class Juego {
      * @param nombrecasilla Nombre de la propiedad que se quiere listar.
      * @param jugadoractual Jugador que tiene el turno.
      */
-    private void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) throws MonopolyExcepcion {
+    public void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) throws MonopolyExcepcion {
         Casilla cas = this.tablero.encontrar_casilla(nombrecasilla);
 
         if(cas == null) {
@@ -1201,7 +1201,7 @@ public class Juego {
 
     }
 
-    private void mostrarEstadisticas(String nombreJugador) {
+    public void mostrarEstadisticas(String nombreJugador) {
         Jugador j = buscarjugador(nombreJugador);
         if (j == null) {
             consola.imprimir("No existe ningún jugador con el nombre: " + nombreJugador);
@@ -1243,7 +1243,7 @@ public class Juego {
      *             CajaComunidad), que indica de qué mazo se saca la carta.
      */
     //metodo para seleccionar la carta
-    private void sacarCarta(Jugador j, String tipo){
+    public void sacarCarta(Jugador j, String tipo){
         Carta carta;
         if (tipo.equals("Suerte")){
             // Siguiente carta del mazo de Suerte; después de la 7 vuelve a la 1
@@ -1294,7 +1294,7 @@ public class Juego {
      *
      * @param ID Letra que identifica al avatar.
      */
-    private void descAvatar(String ID) {
+    public void descAvatar(String ID) {
         Avatar a = buscarAvatar(ID);
         if (a == null) {
             consola.warning("No existe el avatar.");
@@ -1313,7 +1313,7 @@ public class Juego {
      *
      * @param nombre Nombre de la casilla que se quiere describir.
      */
-    private void descCasilla(String nombre) {
+    public void descCasilla(String nombre) {
         Casilla c = tablero.encontrar_casilla(nombre);
         if (c == null) {
             consola.warning("No existe ninguna casilla con el nombre: " + nombre);
@@ -1329,7 +1329,7 @@ public class Juego {
      * @param partes Comando troceado por espacios: {@code partes[2]} es el nombre
      *               del jugador.
      */
-    private void descJugador(String[] partes) {
+    public void descJugador(String[] partes) {
         // Si la cantidad de parámetros introducidos es menor que 2, el comando no se introdujo correctamente.
         if (partes.length <= 2){
             consola.warning("No ha introducido el nombre del jugador.");
@@ -1390,7 +1390,7 @@ public class Juego {
      * Ejecuta el comando {@code listar avatares}: muestra el identificador, el tipo,
      * la casilla y el jugador de cada avatar de la partida.
      */
-    private void listarAvatares() {
+    public void listarAvatares() {
         // Si no hay avatares, no hay nada que listar.
         if (avatares.isEmpty()) {
             consola.warning("No hay avatares en la partida.");
@@ -1411,7 +1411,7 @@ public class Juego {
      * Ejecuta el comando {@code listar edificios [<color>]}: muestra todos los datos de todos los edificios construidos. Si
      * se especificó un grupo (color), se imprimirán solo los edificios en casillas de ese grupo.
      */
-    private void listarEdificios(String[] partes) {
+    public void listarEdificios(String[] partes) {
         // Si el comando tiene más de 3 argumentos, está mal.
         if (partes.length > 3){
             consola.error("listar jugadores|avatares|enventa|edificios [<color>]");
@@ -1568,7 +1568,7 @@ public class Juego {
      * Ejecuta el comando {@code listar jugadores}: muestra, para cada jugador, su
      * nombre, avatar, fortuna, propiedades, hipotecas y edificios.
      */
-    private void listarJugadores() {
+    public void listarJugadores() {
         if (jugadores.isEmpty()){
             consola.warning("No hay jugadores en la partida.");
             return;
@@ -1629,7 +1629,7 @@ public class Juego {
      * Ejecuta el comando {@code listar enventa}: muestra los solares, transportes y
      * servicios que todavía pertenecen a la banca.
      */
-    private void listarVenta() {
+    public void listarVenta() {
         boolean hayEnVenta = false;
         // Se recorren los cuatro lados del tablero y, dentro de cada uno, sus casillas.
         for (ArrayList<Casilla> lado : tablero.getPosiciones()) {
@@ -1652,7 +1652,7 @@ public class Juego {
     }
 
 
-    private void mostrarEstadisticasJuego() {
+    public void mostrarEstadisticasJuego() {
         String txtRentables = "";
         float maxRentable = -1;
 
@@ -1723,7 +1723,7 @@ public class Juego {
 
 
 
-    private void proponerTrato(String partes[]) throws MonopolyExcepcion {
+    public void proponerTrato(String partes[]) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
 
 
@@ -1767,7 +1767,7 @@ public class Juego {
         consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta() + " y tú me das " + nuevo.resumenDemanda() + "?");
     }
 
-    private void aceptarTrato(String idTrato) throws MonopolyExcepcion {
+    public void aceptarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
         if (t == null || t.getReceptor() != actual) {
@@ -1798,7 +1798,7 @@ public class Juego {
         consola.imprimir("Se ha aceptado el " + t.getId() + ".");
     }
 
-    private void eliminarTrato(String idTrato) throws MonopolyExcepcion {
+    public void eliminarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
         if (t == null || (t.getProponente() != actual && t.getReceptor() != actual)) {
@@ -1808,7 +1808,7 @@ public class Juego {
         consola.imprimir("Se ha eliminado el " + t.getId() + ".");
     }
 
-    private void listarTratos() {
+    public void listarTratos() {
         Jugador actual = getJugadorActual();
         for (Trato t : tratos) {
             if (t.getProponente() == actual || t.getReceptor() == actual) consola.imprimir(t.toString());
@@ -1954,6 +1954,12 @@ public class Juego {
         if (proponente.getFortuna() < dOfrecido) {
             throw new TratoExcepcion("No se puede realizar el trato: " + proponente.getNombre() + " no tiene suficiente dinero.");
         }
+    }
+
+
+    // Comando "ver tablero": imprime el tablero
+    public void verTablero() {
+        consola.tablero(tablero);
     }
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 }

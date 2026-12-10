@@ -1,6 +1,7 @@
 package monopoly;
 
 import partida.Jugador;
+import excepciones.MonopolyExcepcion;
 
 public interface Comando {
 
@@ -60,7 +61,7 @@ public interface Comando {
      * fianza (500.000 €) y sale de la Cárcel, tras lo cual puede lanzar los dados.
      * Solo es posible si está en la Cárcel y tiene dinero suficiente.
      */
-    void salirCarcel();
+    void salirCarcel() throws MonopolyExcepcion;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     /////////////////////////////////////////// PROPIEDADES Y DINERO ///////////////////////////////////////////////////
@@ -72,7 +73,7 @@ public interface Comando {
      *
      * @param nombre Nombre de la casilla que se quiere comprar.
      */
-    void comprar(String nombre);
+    void comprar(String nombre) throws MonopolyExcepcion;
 
     /**
      * Ejecuta el comando {@code deshipotecar <casilla>}: el jugador paga la misma
@@ -95,7 +96,7 @@ public interface Comando {
      * @param nombrecasilla Nombre de la propiedad que se quiere listar.
      * @param jugadoractual Jugador que tiene el turno.
      */
-    void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual);
+    void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) throws MonopolyExcepcion;
 
     /**
      * Ejecuta el comando {@code edificar <tipo>}: construye un edificio (casa,
@@ -134,7 +135,7 @@ public interface Comando {
      *               {@code partes[2]} el nombre de la casilla y {@code partes[3]}
      *               la cantidad.
      */
-    void vender(String[] partes);
+    void vender(String[] partes) throws MonopolyExcepcion;
 
     ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
     ////////////////////////////////////////// LISTADOS Y DESCRIPCIONES ////////////////////////////////////////////////
@@ -229,5 +230,36 @@ public interface Comando {
      *             CajaComunidad), que indica de qué mazo se saca la carta.
      */
     void sacarCarta(Jugador j, String tipo);
+
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    ////////////////////////////////////////////////// TRATOS //////////////////////////////////////////////////////////
+
+    /**
+     * Propone un trato a otro jugador. Corresponde al comando
+     * {@code trato <jugador>: cambiar (<oferta>, <demanda>)}.
+     *
+     * @param partes Comando troceado por espacios.
+     */
+    void proponerTrato(String[] partes) throws MonopolyExcepcion;
+
+    /**
+     * Acepta un trato propuesto al jugador del turno. Corresponde al comando
+     * {@code aceptar <idTrato>}.
+     *
+     * @param idTrato Identificador del trato.
+     */
+    void aceptarTrato(String idTrato) throws MonopolyExcepcion;
+
+    /**
+     * Elimina un trato. Corresponde al comando {@code eliminar <idTrato>}.
+     *
+     * @param idTrato Identificador del trato.
+     */
+    void eliminarTrato(String idTrato) throws MonopolyExcepcion;
+
+    /**
+     * Muestra los tratos del jugador del turno. Corresponde al comando {@code tratos}.
+     */
+    void listarTratos();
 
 }
