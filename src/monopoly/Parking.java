@@ -60,7 +60,7 @@ public class Parking extends Accion{
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
         actual.sumarFortuna(bote);
         actual.sumarPremiosInversionesOBote(bote);
-        System.out.println("El jugador " + actual.getNombre() + " recibe " + (long) bote + "€.");
+        Juego.consola.imprimir("El jugador " + actual.getNombre() + " recibe " + (long) bote + "€.");
         parking.bote = 0;
         return true;
     }

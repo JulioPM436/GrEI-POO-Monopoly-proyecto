@@ -43,7 +43,7 @@ public abstract class Propiedad extends Casilla{
         this.duenho = solicitante;
         solicitante.anhadirPropiedad(this);
 
-        System.out.println("El jugador " + solicitante.getNombre() + " compra la casilla " + this.getNombre() + " por " + this.valor + "€.");
+        Juego.consola.imprimir("El jugador " + solicitante.getNombre() + " compra la casilla " + this.getNombre() + " por " + this.valor + "€.");
     }
 
     public abstract boolean alquiler();

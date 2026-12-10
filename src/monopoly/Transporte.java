@@ -21,8 +21,8 @@ public class Transporte extends Propiedad {
 
         int alquiler = 250000;
         if (actual.getFortuna() < alquiler) {
-            System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler +
-                    "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
+            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+                    "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
             return false;
         }
         actual.sumarFortuna(-alquiler);
@@ -31,7 +31,7 @@ public class Transporte extends Propiedad {
         actual.sumarPagoDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
         getDuenho().sumarCobroDeAlquileres(alquiler);
-        System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + getDuenho().getNombre() + ".");
+        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + getDuenho().getNombre() + ".");
         return true;
 
     }
@@ -78,8 +78,8 @@ public class Transporte extends Propiedad {
         }
         float alquiler = 250000;
         if (actual.getFortuna() < alquiler) {
-            System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler +
-                    "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
+            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+                    "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
             return false;
         }
         actual.sumarFortuna(-alquiler);
@@ -88,7 +88,7 @@ public class Transporte extends Propiedad {
         actual.sumarPagoDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
         this.getDuenho().sumarCobroDeAlquileres(alquiler);
-        System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
         return true;
     }
 }

@@ -98,8 +98,8 @@ public class Solar extends Propiedad {
         }
         // ¿Puede pagar?
         if (actual.getFortuna() < alquiler) {
-            System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler
-                    + "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
+            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
+                    + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
 
             return false;
         }
@@ -110,7 +110,7 @@ public class Solar extends Propiedad {
         getDuenho().sumarFortuna(alquiler);
         getDuenho().sumarCobroDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
-        System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a "
+        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a "
                 + getDuenho().getNombre() + ".");
         return true;
     }
@@ -291,8 +291,8 @@ public class Solar extends Propiedad {
         }
         // ¿Puede pagar?
         if (actual.getFortuna() < alquiler) {
-            System.out.println(Valor.YELLOW + actual.getNombre() + " no puede pagar " + (long) alquiler
-                    + "€. Debe hipotecar alguna propiedad o declararse en bancarrota." + Valor.RESET);
+            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
+                    + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
 
             return false;
         }
@@ -303,7 +303,7 @@ public class Solar extends Propiedad {
         this.getDuenho().sumarFortuna(alquiler);
         this.getDuenho().sumarCobroDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
-        System.out.println("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
         return true;
     }
 }

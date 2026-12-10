@@ -69,7 +69,7 @@ public class Avatar {
         }
         assert lugar != null;
         if ((lugar.getPosicion() - 1 + valorTirada) / 40 >= 1) {
-            System.out.println(this.jugador.getNombre() + " pasa por la Salida y cobra " + (long) Valor.SUMA_VUELTA + "€.");
+            Juego.consola.imprimir(this.jugador.getNombre() + " pasa por la Salida y cobra " + (long) Valor.SUMA_VUELTA + "€.");
             this.jugador.sumarFortuna(Valor.SUMA_VUELTA);
             this.jugador.sumarPasarPorCasillaDeSalida(Valor.SUMA_VUELTA);
             this.jugador.incrementarVueltas();
