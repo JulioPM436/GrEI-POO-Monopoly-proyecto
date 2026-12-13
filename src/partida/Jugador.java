@@ -1,7 +1,11 @@
 package partida;
 
 import java.util.ArrayList;
+import java.util.Iterator;
+
 import monopoly.*;
+
+import static monopoly.Juego.consola;
 
 /**
  * Jugador de la partida, con su avatar, su dinero y sus propiedades.
@@ -19,6 +23,13 @@ public class Jugador {
     private int tiradasCarcel; //Cuando está en la carcel, contará las tiradas sin éxito que ha hecho allí para intentar salir (se usa para limitar el numero de intentos).
     private int vueltas; //Cuenta las vueltas dadas al tablero.
     private ArrayList<Propiedad> propiedades; //Propiedades que posee el jugador.
+    // Si en algún momento no puede pagar, se guarda la deuda y a quién la debe.
+    private float deuda = 0;
+    private ArrayList<Jugador> acreedores;
+    // Si es null, es que la deuda no ocurre por un alquiler de casilla.
+    private Propiedad casillaDeuda;
+    // Se guarda una referencia a la casilla de párking para pagar deudas relacionadas con impuestos.
+    private Parking parkingDeuda;
 
 
     //ESTADÍSITCAS (Atributos también):
@@ -83,11 +94,64 @@ public class Jugador {
      * @param avCreados  Avatares ya creados, para que el nuevo no repita
      *                   identificador.
      */
-    public Jugador(String nombre, String tipoAvatar, Casilla inicio, ArrayList<Avatar> avCreados) {
+    public Jugador(String nombre, String tipoAvatar, Casilla inicio, ArrayList<Avatar> avCreados, Parking parking) {
         this.nombre = nombre;
         this.avatar = new Avatar(tipoAvatar,this,inicio,avCreados);
         this.fortuna = Valor.FORTUNA_INICIAL;
+        this.parkingDeuda = parking;
         this.propiedades = new ArrayList<>();
+        this.acreedores = new ArrayList<>();
+        this.casillaDeuda = null;
+    }
+
+    // Solo puede haber una deuda con alguien a la vez. O la paga en su turno, o se declara en bancarrota.
+    public void sumaDeuda(float deuda, Jugador acreedor, Propiedad casillaDeuda) {
+        this.deuda += deuda;
+        this.acreedores.add(acreedor);
+        this.casillaDeuda = casillaDeuda;
+    }
+    // Si tiene dinero para pagar, se le saldan las cuentas y sigue en la partida.
+    public void pagaDeuda() {
+        if (this.fortuna < this.deuda)
+            return;
+        this.fortuna -= this.deuda;
+
+        // Se le paga a los acreedores. Si hay que pagar a más de uno, toca de forma equitativa. Normalmente hay un solo
+        //      acreedor.
+        float pagar = this.deuda / this.acreedores.size();
+
+        if (this.casillaDeuda != null) {
+            this.casillaDeuda.sumarDineroGenerado(pagar);
+            this.casillaDeuda = null;
+        }
+
+        Iterator<Jugador> it = this.acreedores.iterator();
+
+        while (it.hasNext()) {
+            Jugador acreedor = it.next();
+            if (acreedor == null) {
+                this.parkingDeuda.sumarBote(pagar);
+                this.pagoTasasEImpuestos += pagar;
+            }
+            else {
+                acreedor.sumarFortuna(pagar);
+                acreedor.cobroDeAlquileres += pagar;
+                this.pagoDeAlquileres += pagar;
+            }
+            it.remove();
+        }
+
+        // Se pone acreedor a null para no mantener ahí una referencia a otro jugador, pero eso significa que el acreedor
+        //      es el bote del párking. Aún así, sólo se mira si el número de la deuda es mayor a cero.
+        this.deuda = 0;
+        consola.imprimir("El jugador " + this.nombre + " ha pagado sus deudas, puede continuar la partida.");
+    }
+    // Si la deuda es mayor a cero y hay un acreedor real, el jugador debe dinero.
+    public boolean esDeudor() {
+        return this.deuda > 0;
+    }
+    public ArrayList<Jugador> getAcreedores() {
+        return this.acreedores;
     }
 
     /**
@@ -122,8 +186,10 @@ public class Jugador {
      *
      * @param valor Cantidad que se suma (negativa para restar).
      */
-    public void sumarFortuna(float valor) {
+    public void sumarFortuna(float valor){
         this.fortuna += valor;
+        if (this.deuda > 0 && this.fortuna >= this.deuda)
+            this.pagaDeuda();
     }
 
     /**
@@ -204,13 +270,13 @@ public class Jugador {
 
     public String obtenerEstadisticas() {
         return "{\n" +
-                "dineroInvertido: " + (long) this.dineroInvertido + ",\n" +
-                "pagoTasasEImpuestos: " + (long) this.pagoTasasEImpuestos + ",\n" +
-                "pagoDeAlquileres: " + (long) this.pagoDeAlquileres + ",\n" +
-                "cobroDeAlquileres: " + (long) this.cobroDeAlquileres + ",\n" +
-                "pasarPorCasillaDeSalida: " + (long) this.pasarPorCasillaDeSalida + ",\n" +
-                "premiosInversionesOBote: " + (long) this.premiosInversionesOBote + ",\n" +
-                "vecesEnLaCarcel: " + this.vecesEnLaCarcel + "\n" +
+                "  dineroInvertido: " + (long) this.dineroInvertido + ",\n" +
+                "  pagoTasasEImpuestos: " + (long) this.pagoTasasEImpuestos + ",\n" +
+                "  pagoDeAlquileres: " + (long) this.pagoDeAlquileres + ",\n" +
+                "  cobroDeAlquileres: " + (long) this.cobroDeAlquileres + ",\n" +
+                "  pasarPorCasillaDeSalida: " + (long) this.pasarPorCasillaDeSalida + ",\n" +
+                "  premiosInversionesOBote: " + (long) this.premiosInversionesOBote + ",\n" +
+                "  vecesEnLaCarcel: " + this.vecesEnLaCarcel + "\n" +
                 "}";
     }
 

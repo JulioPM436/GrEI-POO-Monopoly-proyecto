@@ -25,6 +25,12 @@ public interface Comando {
     void acabarTurno();
 
     /**
+     * Si el jugador tiene deudas y no las puede pagar, se declara en bancarrota y abandona la partida. Se elimina
+     * su jugador y las propiedades que tengan pasan al acreedor (banca u otro jugador).
+     */
+    void bancarrota();
+
+    /**
      * Ejecuta el comando {@code crear jugador <nombre> <avatar>}: da de alta un
      * jugador con su avatar, lo coloca en la Salida y repinta el tablero.
      * Los tipos de avatar válidos son coche, esfinge, sombrero y pelota, y la
@@ -116,10 +122,12 @@ public interface Comando {
      *
      * @param actual   Jugador que tiene que pagar.
      * @param cantidad Cantidad que se le quiere cobrar.
+     * @param acreedor Jugador al que se tiene que pagar. Si va al bote o impuestos, es null.
+     * @param deuda Si se debe pagar un alquiler, se pasa qué casilla es, para procesar la deuda si la hay.
      * @return {@code true} si se ha hecho el pago; {@code false} si no tenía dinero
      *         suficiente.
      */
-    boolean pagar(Jugador actual, float cantidad);
+    boolean pagar(Jugador actual, float cantidad, Jugador acreedor, Propiedad deuda);
 
     /**
      * Vende edificios de una propiedad del jugador actual, que recibe por cada
@@ -258,7 +266,7 @@ public interface Comando {
     void eliminarTrato(String idTrato) throws MonopolyExcepcion;
 
     /**
-     * Muestra los tratos del jugador del turno. Corresponde al comando {@code tratos}.
+     * Muestra los tratos propuestos al jugador del turno. Corresponde al comando {@code tratos}.
      */
     void listarTratos();
 

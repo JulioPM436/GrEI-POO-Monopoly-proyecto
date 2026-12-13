@@ -1,28 +1,6 @@
 package monopoly;
 
 public interface Consola {
-
-
-
-
-
-
-
-
-
-
-    /// TODO: Añadir los prints para objetos imprimibles que no sean string, como tablero y stringjoiners.
-
-
-
-
-
-
-
-
-
-
-
     /**
      * Imprime un mensaje por pantalla de forma normal, acaba con cambio de línea.
      * @param mensaje Mensaje a imprimir.
@@ -58,7 +36,7 @@ public interface Consola {
 
     /**
      * Imprime el tablero completo, muestra posición de avatares.
-     * @param tablero
+     * @param tablero Objeto del tablero a imprimir.
      */
     void tablero(Tablero tablero);
 }

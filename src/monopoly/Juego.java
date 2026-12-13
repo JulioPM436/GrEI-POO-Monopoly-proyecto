@@ -23,11 +23,12 @@ public class Juego implements Comando{
     private Tablero tablero; //Tablero en el que se juega.
     private Dado dado1; //Dos dados para lanzar y avanzar casillas.
     private Dado dado2;
-    private Jugador banca; //El jugador banca.
+    private static Jugador banca; //El jugador banca.
     private boolean tirado; //Booleano para comprobar si el jugador que tiene el turno ha tirado o no.
     private boolean solvente; //Booleano para comprobar si el jugador que tiene el turno ha pagado sus deudas.
     private int numCartaSuerte = 0; //Última carta de Suerte que ha salido (0 = ninguna todavía).
     private int numCartaComunidad = 0; //Última carta de Caja de Comunidad que ha salido.
+    private int j_iniciales = 4; // Espacios para jugadores al principio de la partida. Regula la incorporación de jugadores.
 
     private ArrayList<Trato> tratos = new ArrayList<>();
     // Textos de las cartas (Apéndice A). La carta 1 está en la posición 0 del array.
@@ -60,7 +61,7 @@ public class Juego implements Comando{
 
     // Constructor del menú.
     public Juego(){
-        this.banca = new Jugador();
+        banca = new Jugador();
         this.tablero = new Tablero(banca);
         this.dado1 = new Dado();
         this.dado2 = new Dado();
@@ -109,6 +110,10 @@ public class Juego implements Comando{
                 acabarTurno();
                 break;
 
+            case "bancarrota":
+                bancarrota();
+                break;
+
             case "comandos":
                 procesarComandos(partes);
                 break;
@@ -135,7 +140,10 @@ public class Juego implements Comando{
                         descJugador(partes);
                         break;
                     case "avatar":
-                        descAvatar(partes[2]);
+                        if (partes.length < 3)
+                            consola.error("describir <casilla> | describir jugador <nombre> | describir avatar <ID>");
+                        else
+                            descAvatar(partes[2]);
                         break;
                     default:
                         descCasilla(partes[1]);
@@ -242,6 +250,8 @@ public class Juego implements Comando{
             // Comandos auxiliares. Valor.ERROR_USO +
             case "help":
                 consola.imprimir("\tacabar turno");
+                consola.imprimir("\taceptar <id_trato>");
+                consola.imprimir("\tbancarrota");
                 consola.imprimir("\tcomandos <fichero>");
                 consola.imprimir("\tcomprar <casilla>");
                 consola.imprimir("\tcrear jugador <nombre> <coche|esfinge|sombrero|pelota>");
@@ -254,6 +264,10 @@ public class Juego implements Comando{
                 consola.imprimir("\tlanzar dados [X+Y] (X e Y entre 1 y 6)");
                 consola.imprimir("\tlistar jugadores|avatares|enventa|edificios [<color>]");
                 consola.imprimir("\tsalir carcel");
+                consola.imprimir("\ttrato <jugador>: cambiar (<lo que das>, <lo que pides>)");
+                consola.imprimir("\t\tpor ejemplo: (Solar1, Solar14)  (Solar1, 2500000)  (2500000, Solar1)");
+                consola.imprimir("\t\t             (Solar1, Solar14 y 300000)  (Solar1 y 300000, Solar14)");
+                consola.imprimir("\ttratos (los que te han propuesto)");
                 consola.imprimir("\tvender <tipo> <casilla> <cantidad>");
                 consola.imprimir("\tver tablero");
                 break;
@@ -275,10 +289,16 @@ public class Juego implements Comando{
      * avatares, y entra en el bucle que lee y ejecuta los comandos de la consola.
      */
     private void iniciarPartida() {
-        while (true) {
+        while (this.jugadores.size() > 1 || this.j_iniciales > 0) {
             String linea = consola.leer("Introduce un comando: ");
-            ejecutarComando(linea); // hace try y catch de las diferentes excepciones
+            ejecutarComando(linea);
         }
+        consola.warning("############################################################################################");
+        consola.warning("############################################################################################");
+        consola.imprimir("Se han retirado todos los demás jugadores. Solo queda " +
+                this.jugadores.get(0).getNombre() + ", que ha ganado la partida.");
+        consola.warning("############################################################################################");
+        consola.warning("############################################################################################");
     }
 
     /**
@@ -348,6 +368,8 @@ public class Juego implements Comando{
                 consola.imprimir("$> " + linea);
                 // Ejecuta la línea; si falla, se avisa y se sigue con la siguiente.
                 ejecutarComando(linea);
+                if (this.jugadores.size() == 1 && this.j_iniciales == 0)
+                    break;
             } // Como se asume que lo de try puede fallar, se tiene el catch; un código que se lanza cuando falle
             //      el try. Si el archivo no pudiera leerse, saltaría esa excepción y dejaría de ejecutar más código.
             //   Imprime un mensaje de error.
@@ -368,6 +390,10 @@ public class Juego implements Comando{
             consola.warning("Aún no hay jugadores en la partida.");
             return;
         }
+        if (getJugadorActual().esDeudor()) {
+            consola.warning("El jugador debe dinero, debe pagar la deuda o declararse en bancarrota.");
+            return;
+        }
         if(!tirado){
             consola.warning("Aún tiene que tirar los dados.");
             return;
@@ -377,6 +403,130 @@ public class Juego implements Comando{
         lanzamientos = 0; //Ya está hecho en lanzarDados() pero bueno
         consola.imprimir("Le toca a " + Objects.requireNonNull(getJugadorActual()).getNombre());
         listarTratos();
+    }
+
+    /**
+     * Si el jugador tiene deudas y no las puede pagar, se declara en bancarrota y abandona la partida. Se elimina
+     * su jugador y las propiedades que tengan pasan al acreedor (banca u otro jugador).
+     */
+    public void bancarrota() {
+        // Se guarda el jugador actual que se declara en bancarrota
+        Jugador j = getJugadorActual();
+        // Para poder darse en bancarrota, tiene que deber dinero.
+        if (j.esDeudor()) {
+            Jugador acreedor;
+            consola.imprimir("El jugador " + j.getNombre() + " se declara en bancarrota y abandona la partida.");
+            // Si solo hay un acreedor, como será la mayoría de veces, se pasan las propiedades a ese acreedor.
+            if (j.getAcreedores().size() == 1) {
+                // Si el acreedor es null, la deuda se paga al bote del párking pero el acreedor al que pasan las
+                //      propiedades es la banca.
+                if (j.getAcreedores().get(0) == null || j.getAcreedores().get(0).equals(Juego.banca)) {
+                    acreedor = Juego.banca;
+                    consola.imprimir("Sus propiedades pasan a ser de la banca y vuelven a estar a la venta.");
+                    // Una vez se define el acreedor, se añaden a la lista de propiedades del acreedor y para cada una se le
+                    //      define como dueño.
+                    for (Propiedad p : j.getPropiedades()) {
+                        acreedor.getPropiedades().add(p);
+                        p.setDuenho(acreedor);
+                        if (p instanceof Solar s) {
+                            s.setHipotecada(false);
+                            if (s.getNumEdificios() > 0) {
+                                s.destruirEdificios();
+                            }
+                        }
+                    }
+                // Si es otro, se pasarán a ese.
+                } else {
+                    acreedor = j.getAcreedores().get(0);
+                    consola.imprimir("Sus propiedades pasan a ser de su acreedor: " + acreedor.getNombre() + ".");
+                    // Una vez se define el acreedor, se añaden a la lista de propiedades del acreedor y para cada una se le
+                    //      define como dueño.
+                    for (Propiedad p : j.getPropiedades()) {
+                        acreedor.getPropiedades().add(p);
+                        p.setDuenho(acreedor);
+                        if (p instanceof Solar s) {
+                            if (s.getNumEdificios() > 0) {
+                                acreedor.sumarFortuna(s.getValorEdificios());
+                                s.destruirEdificios();
+                            }
+                        }
+                    }
+                }
+
+            // Si el jugador tiene menos propiedades que acreedores, no se pueden repartir de forma equitativa, todo a la banca.
+            } else if (j.getPropiedades().size() < j.getAcreedores().size()) {
+                consola.imprimir("No tiene suficientes propiedades para todos, así que pasan a la banca.");
+                for (Propiedad p : j.getPropiedades()) {
+                    banca.getPropiedades().add(p);
+                    p.setDuenho(banca);
+                    if (p instanceof Solar s) {
+                        s.setHipotecada(false);
+                        s.destruirEdificios();
+                    }
+                }
+            // Si hay más de un acreedor y suficientes propiedades para que toque a una para cada uno, se reparten de igual
+            //      forma, por orden, entre los acreedores, si sobra alguna va a la banca.
+            } else {
+                int nAcreedores = j.getAcreedores().size();
+                int nPropiedades = j.getPropiedades().size();
+                // Por seguridad, se evita una división por cero, pero para ser deudor debes tener al menos un acreedor, así que
+                //      ese caso no se dará realmente, pero por buenas prácticas.
+                int pAj = (nAcreedores == 0) ? 0 : nPropiedades / nAcreedores;
+                // Repartiendo, a cada acreedor le toca desde i * pAj + k, donde pAj es la cantidad de propiedades que tocan
+                //      a cada uno.
+                for (int i = 0; i < nAcreedores; i++) {
+                    for (int k = 0; k < pAj; k++) {
+                        Propiedad p = j.getPropiedades().get(i * pAj + k);
+                        Jugador ac = j.getAcreedores().get(i);
+                        // Realmente este caso solo se da en una de las cartas de suerte, donde toca pagar a los demás
+                        //      250.000€, la banca no debería ser acreedor, pero por si acaso, no se pierde nada en evitar
+                        //      un NullPointerException.
+                        if (ac == null) {
+                            banca.anhadirPropiedad(p);
+                            p.setDuenho(banca);
+                            if (p instanceof Solar s) {
+                                s.setHipotecada(false);
+                                s.destruirEdificios();
+                            }
+                        } else {
+                            ac.anhadirPropiedad(p);
+                            p.setDuenho(ac);
+                            if (p instanceof Solar s) {
+                                if (s.getNumEdificios() > 0) {
+                                    ac.sumarFortuna(s.getValorEdificios());
+                                    s.destruirEdificios();
+                                }
+                            }
+                        }
+                    }
+                }
+                // Se calculan la cantidad de propiedades que sobran, y se asignan a la banca.
+                for (int w = nAcreedores * pAj; w < nPropiedades; w++) {
+                    Propiedad p = j.getPropiedades().get(w);
+                    banca.anhadirPropiedad(p);
+                    p.setDuenho(banca);
+                    if (p instanceof Solar s) {
+                        s.setHipotecada(false);
+                        s.destruirEdificios();
+                    }
+                }
+            }
+            // Una vez se reparten sus propiedades, se sacan sus propiedades elimina al jugador de la partida. Se limpian
+            //      sus propiedades, se elimina el avatar de la casilla y la lista, y se elimina al jugador.
+            j.getPropiedades().clear();
+            j.getAvatar().getLugar().eliminarAvatar(j.getAvatar());
+            this.avatares.remove(j.getAvatar());
+            this.jugadores.remove(j);
+            // Cambia de turno, sin tener que evaluar ese jugador.
+            turno = turno % jugadores.size();
+            tirado = false;
+            lanzamientos = 0; //Ya está hecho en lanzarDados() pero bueno
+            if (this.jugadores.size() == 1 && this.j_iniciales == 0)
+                return;
+            consola.imprimir("Le toca a " + Objects.requireNonNull(getJugadorActual()).getNombre());
+        } else {
+            consola.warning("El jugador no tiene deudas y puede seguir en la partida.");
+        }
     }
 
     /**
@@ -399,6 +549,9 @@ public class Juego implements Comando{
                 return;
             }
             if (jugadores.size() < 4) {
+                if (this.j_iniciales == 0) {
+                    consola.warning("Ya han habido más jugadores que abandonaron la partida, no pueden unirse más.");
+                }
                 // Se trocea el comando para tomar cada argumento
                 String nombre = partes[2];
                 String tipo = partes[3];
@@ -412,8 +565,11 @@ public class Juego implements Comando{
                 }
                 // Se busca cuál es la casilla de salida, todos los jugadores empiezan ahí.
                 Casilla salida = tablero.encontrar_casilla("Salida");
+                Casilla p = tablero.encontrar_casilla("Parking");
+                Parking parking = (Parking) p;
                 // Se crea el jugador como tal.
-                Jugador j = new Jugador(partes[2], partes[3], salida, avatares);
+                Jugador j = new Jugador(partes[2], partes[3], salida, avatares,parking);
+                this.j_iniciales -= 1;
 
                 // se colocan los avatares en la casilla de salida
                 salida.anhadirAvatar(j.getAvatar());
@@ -485,6 +641,14 @@ public class Juego implements Comando{
             consola.warning("Se necesitan al menos 2 jugadores para empezar la partida.");
             return;
         }
+        Jugador actual = getJugadorActual();
+        if (actual.esDeudor()) {
+            consola.warning("El jugador debe dinero, debe pagar la deuda o declararse en bancarrota.");
+            return;
+        }
+        // Aunque no hayan 4 jugadores, si se lanzan los dados antes de que lleguen, la partida se da por iniciada.
+        if (this.j_iniciales > 0)
+            this.j_iniciales = 0;
         if (tirado) {
             consola.warning("El jugador ya ha tirado los dados");
             return;
@@ -503,7 +667,6 @@ public class Juego implements Comando{
         consola.imprimir("Tirada: " + tirada1 + " y " + tirada2 + " (Total: " + suma + ")");
         sonDobles = (tirada1 == tirada2);
 
-        Jugador actual = getJugadorActual();
         assert actual != null;
         String nombre = actual.getAvatar().getLugar().getNombre();
         int actualPos = actual.getAvatar().getLugar().getPosicion();
@@ -540,11 +703,11 @@ public class Juego implements Comando{
             }
             // Al salir de la cárcel avanza con esta tirada, pero no vuelve a tirar aunque sean dobles.
             tirado = true;
-            moverYEvaluar(actual, suma);
             Casilla destinoCas = tablero.getCasillaPorPosicion(destinoPos);
             String nombre2 = destinoCas.getNombre();
             consola.imprimir("El avatar " + actual.getAvatar().getId() + " avanza " + suma +  " posiciones, desde " +
                     nombre + " hasta " + nombre2 + ".");
+            moverYEvaluar(actual, suma);
             consola.tablero(tablero);
             return;
         }
@@ -564,6 +727,10 @@ public class Juego implements Comando{
             lanzamientos = 0;
             tirado = true;
         }
+        Casilla destinoCas = tablero.getCasillaPorPosicion(destinoPos);
+        String nombre2 = destinoCas.getNombre();
+        consola.imprimir("El avatar " + actual.getAvatar().getId() + " avanza " + suma +  " posiciones, desde " +
+                nombre + " hasta " + nombre2 + ".");
         moverYEvaluar(getJugadorActual(), suma);
 
         // Si ha caído en IrCarcel ya no puede volver a tirar, aunque hubiera sacado dobles.
@@ -571,10 +738,6 @@ public class Juego implements Comando{
             tirado = true;
             lanzamientos = 0;
         }
-        Casilla destinoCas = tablero.getCasillaPorPosicion(destinoPos);
-        String nombre2 = destinoCas.getNombre();
-        consola.imprimir("El avatar " + actual.getAvatar().getId() + " avanza " + suma +  " posiciones, desde " +
-                nombre + " hasta " + nombre2 + ".");
         consola.tablero(tablero);
     }
 
@@ -607,7 +770,7 @@ public class Juego implements Comando{
 
         av.colocarEn(destino);
         destino.incrementarVecesVisitada();
-        consola.tablero(tablero);
+        //consola.tablero(tablero);
 
         if (destino.getTipo().equals("Suerte") || destino.getTipo().equals("CajaComunidad")) {
             sacarCarta(j, destino.getTipo());
@@ -653,7 +816,7 @@ public class Juego implements Comando{
         if (!Objects.requireNonNull(getJugadorActual()).isEnCarcel()) {
             throw new AccionNoPermitidaExcepcion("El jugador actual no está en la cárcel");
         }
-        float fianza = 500000f;
+        float fianza = Valor.CARCEL_SALIR;
         if (getJugadorActual().getFortuna() < fianza) {
             throw new DineroInsuficienteExcepcion("El jugador no tiene dinero suficiente para salir de la cárcel");
         }
@@ -685,14 +848,14 @@ public class Juego implements Comando{
         }
 
         if (!Objects.requireNonNull(getJugadorActual()).getAvatar().getLugar().getNombre().equalsIgnoreCase(nombre)) {
-            throw new PropiedadNoDisponibleExcepcion("No se puede comprar está casilla");
+            throw new PropiedadNoDisponibleExcepcion("No se puede comprar esta casilla.");
         }
 
         if (getJugadorActual().getAvatar().getLugar() instanceof Propiedad c) {
             c.comprarCasilla(getJugadorActual(), banca);
             consola.imprimir("Su fortuna actual es de " + (long) getJugadorActual().getFortuna() + "€.");
         } else {
-            throw new PropiedadNoDisponibleExcepcion("No se puede comprar está casilla");
+            throw new PropiedadNoDisponibleExcepcion("No se puede comprar esta casilla.");
         }
     }
 
@@ -712,8 +875,8 @@ public class Juego implements Comando{
             return;
         }
 
-        if (!(cas instanceof Propiedad casilla)){
-            consola.warning("No es una propiedad.");
+        if (!(cas instanceof Solar casilla)){
+            consola.warning("No es una propiedad o no es hipotecable.");
             return;
         }
 
@@ -722,7 +885,7 @@ public class Juego implements Comando{
                     ". No es una propiedad que le pertenece.");
             return;
         }
-        if (!casilla.isHipotecada()) {
+        if (!casilla.estaHipotecada()) {
             consola.warning(jugadorActual.getNombre() + " no puede deshipotecar " + casilla.getNombre() +
                     ". No está hipotecada.");
             return;
@@ -737,7 +900,7 @@ public class Juego implements Comando{
         casilla.setHipotecada(false);
         if (casilla.getTipo().equalsIgnoreCase("Solar")) {
             Solar solar = (Solar) casilla;
-            String grupo = solar.getGrupo().getColorGrupo();
+            String grupo = solar.getGrupo().getNombreGrupo();
             consola.imprimir(jugadorActual.getNombre() + " paga " + sumaHipoteca + "€ para deshipotecar " +
                     solar.getNombre() + ". Ahora puede cobrar alquileres y edificar en el grupo " + grupo + ".");
         } else {
@@ -778,7 +941,7 @@ public class Juego implements Comando{
         Grupo actualGrupo = solar.getGrupo();
         // No se puede edificar si alguna propiedad del grupo está hipotecada
         for (Solar c : actualGrupo.getMiembros()) {
-            if (c.isHipotecada()) {
+            if (c.estaHipotecada()) {
                 consola.warning("No se puede edificar: " + c.getNombre() + " está hipotecada.");
                 return;
             }
@@ -966,9 +1129,20 @@ public class Juego implements Comando{
         }
     }
 
-
-
-
+    /**
+     * Vende edificios de una propiedad del jugador actual, que recibe por cada
+     * uno su precio de compra. Corresponde al comando
+     * {@code vender <tipo> <casilla> <cantidad>}, por ejemplo
+     * {@code vender casas Solar5 3}.
+     * Si se piden más edificios de los que hay, vende los que haya. Si la
+     * casilla no es del jugador, no tiene edificios de ese tipo o la cantidad no
+     * es válida, no se vende nada.
+     *
+     * @param partes Comando troceado por espacios: {@code partes[1]} es el tipo
+     *               de edificio (casas, hoteles, piscinas o pistas de deporte),
+     *               {@code partes[2]} el nombre de la casilla y {@code partes[3]}
+     *               la cantidad.
+     */
     public void vender(String[] partes) throws MonopolyExcepcion{
         if (this.jugadores.isEmpty()) {
             consola.warning("Aún no hay jugadores en la partida.");
@@ -1167,45 +1341,61 @@ public class Juego implements Comando{
      * @param nombrecasilla Nombre de la propiedad que se quiere listar.
      * @param jugadoractual Jugador que tiene el turno.
      */
-    public void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) throws MonopolyExcepcion {
+    public void hipotecarPropiedad(String nombrecasilla, Jugador jugadoractual) {
         Casilla cas = this.tablero.encontrar_casilla(nombrecasilla);
 
         if(cas == null) {
-            throw new NoEncontradoExcepcion("No existe dicha casilla.");
+            consola.warning("No existe dicha casilla.");
+            return;
         }
-        if (!(cas instanceof Propiedad casilla)) {
-            throw new HipotecaExcepcion("No es una propiedad.");
+        if (!(cas instanceof Solar casilla)) {
+            consola.warning("No es una propiedad o no es hipotecable.");
+            return;
         }
         if(casilla.getDuenho() != jugadoractual){
-            throw new NoPropietarioExcepcion(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
-                    ". Esta casilla no pertenece al jugador actual.");
+            consola.warning(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() + ". " +
+                    "Esta casilla no pertenece al jugador actual.");
+            return;
         }
-        if(casilla.isHipotecada()){
-            throw new HipotecaExcepcion("Esta casilla ya está hipotecada.");
+        if(casilla.estaHipotecada()){
+            consola.warning("Esta casilla ya está hipotecada.");
+            return;
         }
-        if ((casilla instanceof Solar s) && s.tieneEdificios()) {
-            throw new HipotecaExcepcion(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
+        if (casilla.tieneEdificios()) {
+            consola.warning(jugadoractual.getNombre() + " no puede hipotecar " + casilla.getNombre() +
                     ". Se deben vender todos los edificios antes.");
+            return;
         }
         casilla.setHipotecada(true);
         float sumaHipoteca = casilla.getValorHipoteca();
-        jugadoractual.sumarFortuna(sumaHipoteca);
 
-        if ((casilla instanceof Solar s) && s.getGrupo() != null) {
-            String grupo = s.getGrupo().getColorGrupo();
+        if (casilla.getGrupo() != null) {
+            String grupo = casilla.getGrupo().getNombreGrupo();
             consola.imprimir(jugadoractual.getNombre() + " recibe " + sumaHipoteca + "€ por la hipoteca de " +
                     casilla.getNombre() + ". No puede recibir alquileres ni edificar en el grupo " + grupo + ".");
         } else {
             consola.imprimir(jugadoractual.getNombre() + " recibe " + sumaHipoteca + "€ por la hipoteca de " +
                     casilla.getNombre() + ". No puede recibir alquileres de esta casilla.");
         }
+        jugadoractual.sumarFortuna(sumaHipoteca);
 
     }
 
+    /**
+     * Muestra las estadísticas de un jugador: el dinero invertido en propiedades
+     * y edificios, lo pagado en tasas e impuestos y en alquileres, lo cobrado en
+     * alquileres, lo recibido al pasar por la Salida y por premios, inversiones
+     * o el bote del Parking, y las veces que ha caído en la Cárcel.
+     * Corresponde al comando {@code estadisticas <jugador>}, por ejemplo
+     * {@code estadisticas Maria}. Si no existe ningún jugador con ese nombre,
+     * se informa del error.
+     *
+     * @param nombreJugador Nombre del jugador cuyas estadísticas se muestran.
+     */
     public void mostrarEstadisticas(String nombreJugador) {
         Jugador j = buscarjugador(nombreJugador);
         if (j == null) {
-            consola.imprimir("No existe ningún jugador con el nombre: " + nombreJugador);
+            consola.warning("No existe ningún jugador con el nombre: " + nombreJugador);
             return;
         }
         consola.imprimir(j.obtenerEstadisticas());
@@ -1219,14 +1409,22 @@ public class Juego implements Comando{
      * @return {@code true} si se ha hecho el pago; {@code false} si no tenía dinero
      *         suficiente.
      */
-
-    public boolean pagar(Jugador actual, float cantidad) {
+    public boolean pagar(Jugador actual, float cantidad, Jugador acreedor, Propiedad deuda) {
+        Casilla p = tablero.encontrar_casilla("Parking");
+        Parking parking = (Parking) p;
         if (actual.getFortuna() < cantidad) {
             consola.warning(actual.getNombre() + " no puede pagar " + (long) cantidad
                     + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
+            actual.sumaDeuda(cantidad,acreedor,deuda);
             return false;
         }
         actual.sumarFortuna(-cantidad);
+        if (acreedor == null) {
+            parking.sumarBote(cantidad);
+        }
+        else {
+            acreedor.sumarFortuna(cantidad);
+        }
         actual.sumarGastos(cantidad);
         return true;
     }
@@ -1301,9 +1499,11 @@ public class Juego implements Comando{
             consola.warning("No existe el avatar.");
             return;
         }
-        consola.imprimir("tipo: "+ a.getTipo());
-        consola.imprimir("lugar: "+ a.getLugar().getNombre());
-        consola.imprimir("jugador: "+ a.getJugador().getNombre());
+        consola.imprimir("{");
+        consola.imprimir("  tipo: "+ a.getTipo());
+        consola.imprimir("  lugar: "+ a.getLugar().getNombre());
+        consola.imprimir("  jugador: "+ a.getJugador().getNombre());
+        consola.imprimir("}");
 
     }
 
@@ -1359,14 +1559,12 @@ public class Juego implements Comando{
         consola.imprimirNoNewLine("  hipotecas: ");
         StringJoiner hipotecas = new StringJoiner(", ", "[", "]"); hipotecas.setEmptyValue("[ - ]");
         for (Propiedad c : j.getPropiedades()) {
-            if (c.isHipotecada())
+            if (c instanceof Solar s && s.estaHipotecada())
                 hipotecas.add(c.getNombre());
         }
         consola.imprimir(hipotecas + ",");
         consola.imprimirNoNewLine("  edificios: ");
         // Hay que re-visitar las casillas que tiene el jugador, y para cada una imprimir los IDs de los edificios.
-        if (j.getPropiedades().isEmpty())
-            consola.imprimir("[-]");
         StringJoiner edificios = new StringJoiner(", ", "[", "]"); edificios.setEmptyValue("[ - ]");
         for (Casilla c : j.getPropiedades()) {
             if (c instanceof Solar s){
@@ -1432,7 +1630,6 @@ public class Juego implements Comando{
             //      con algún color), se avisa de que el color es erróneo y se sale.
             if (color == null){
                 consola.warning("No existe un grupo con ese color.");
-                return;
             } else {
                 int casasLibres = 0, hotelesLibres = 0, piscinasLibres = 0, pistadeportesLibres = 0;
                 // Se recorren los cuatro lados del tablero.
@@ -1592,14 +1789,12 @@ public class Juego implements Comando{
             consola.imprimirNoNewLine("  hipotecas: ");
             StringJoiner hipotecas = new StringJoiner(", ", "[", "]"); hipotecas.setEmptyValue("[ - ]");
             for (Propiedad c : j.getPropiedades()) {
-                if (c.isHipotecada())
+                if (c instanceof Solar s && s.estaHipotecada())
                     hipotecas.add(c.getNombre());
             }
             consola.imprimir(hipotecas + ",");
             consola.imprimirNoNewLine("  edificios: ");
             // Hay que re-visitar las casillas que tiene el jugador, y para cada una imprimir los IDs de los edificios.
-            if (j.getPropiedades().isEmpty())
-                consola.imprimir("[-]");
             StringJoiner edificios = new StringJoiner(", ", "[", "]"); edificios.setEmptyValue("[ - ]");
             for (Casilla cas : j.getPropiedades()) {
                 if (cas instanceof Solar c) {
@@ -1652,7 +1847,13 @@ public class Juego implements Comando{
         }
     }
 
-
+    /**
+     * Muestra las estadísticas de la partida: la casilla más rentable, el grupo
+     * más rentable, la casilla en la que más veces han caído los avatares, el
+     * jugador que más vueltas ha dado al tablero y el jugador en cabeza, que es
+     * el que tiene más fortuna sumando su dinero y el valor de sus propiedades y
+     * edificios. Corresponde al comando {@code estadisticas}, sin indicar jugador.
+     */
     public void mostrarEstadisticasJuego() {
         String txtRentables = "";
         float maxRentable = -1;
@@ -1714,16 +1915,22 @@ public class Juego implements Comando{
         }
 
         // Formato de salida
-        consola.imprimir("casilla mas rentable: " + txtRentables);
-        consola.imprimir("grupo mas rentable: " + txtGrupos);
-        consola.imprimir("casilla mas frecuentada: " + txtFrecuentadas);
-        consola.imprimir("jugador mas vueltas: " + txtVueltas);
+        consola.imprimir("{");
+        consola.imprimir("  casilla mas rentable: " + txtRentables);
+        consola.imprimir("  grupo mas rentable: " + txtGrupos);
+        consola.imprimir("  casilla mas frecuentada: " + txtFrecuentadas);
+        consola.imprimir("  jugador mas vueltas: " + txtVueltas);
         assert jugador_cabeza != null;
-        consola.imprimir("jugador en cabeza: " + jugador_cabeza.getNombre());
+        consola.imprimir("  jugador en cabeza: " + jugador_cabeza.getNombre());
+        consola.imprimir("}");
     }
 
-
-
+    /**
+     * Propone un trato a otro jugador. Corresponde al comando
+     * {@code trato <jugador>: cambiar (<oferta>, <demanda>)}.
+     *
+     * @param partes Comando troceado por espacios.
+     */
     public void proponerTrato(String partes[]) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
 
@@ -1768,6 +1975,12 @@ public class Juego implements Comando{
         consola.imprimir(receptor.getNombre() + ", ¿te doy " + nuevo.resumenOferta() + " y tú me das " + nuevo.resumenDemanda() + "?");
     }
 
+    /**
+     * Acepta un trato propuesto al jugador del turno. Corresponde al comando
+     * {@code aceptar <idTrato>}.
+     *
+     * @param idTrato Identificador del trato.
+     */
     public void aceptarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
@@ -1799,6 +2012,11 @@ public class Juego implements Comando{
         consola.imprimir("Se ha aceptado el " + t.getId() + ".");
     }
 
+    /**
+     * Elimina un trato. Corresponde al comando {@code eliminar <idTrato>}.
+     *
+     * @param idTrato Identificador del trato.
+     */
     public void eliminarTrato(String idTrato) throws MonopolyExcepcion {
         Jugador actual = getJugadorActual();
         Trato t = buscarTrato(idTrato);
@@ -1809,13 +2027,21 @@ public class Juego implements Comando{
         consola.imprimir("Se ha eliminado el " + t.getId() + ".");
     }
 
+    /**
+     * Muestra los tratos propuestos al jugador del turno. Corresponde al comando {@code tratos}.
+     */
     public void listarTratos() {
         Jugador actual = getJugadorActual();
         for (Trato t : tratos) {
-            if (t.getProponente() == actual || t.getReceptor() == actual) consola.imprimir(t.toString());
+            if (t.getProponente() != actual && t.getReceptor() == actual) consola.imprimir(t.toString());
         }
     }
 
+    /**
+     * Busca un trato.
+     *
+     * @param idTrato Identificador del trato.
+     */
     private Trato buscarTrato(String idTrato) {
         for (Trato t : tratos) {
             if (t.getId().equalsIgnoreCase(idTrato)) return t;
@@ -1823,21 +2049,8 @@ public class Juego implements Comando{
         return null;
     }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-        ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
-        //////////////////////////////////////////// BÚSQUEDAS AUXILIARES //////////////////////////////////////////////////
+    ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
+    //////////////////////////////////////////// BÚSQUEDAS AUXILIARES //////////////////////////////////////////////////
 
     /**
      * Busca un avatar de la partida a partir de su identificador.

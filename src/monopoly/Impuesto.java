@@ -2,6 +2,8 @@ package monopoly;
 
 import partida.*;
 
+import static monopoly.Juego.consola;
+
 public class Impuesto extends Casilla {
     private float impuesto;
 
@@ -20,8 +22,8 @@ public class Impuesto extends Casilla {
     }
     public boolean pagarImpuesto(Jugador actual, Parking parking) {
         if (actual.getFortuna() < impuesto) {
-            Juego.consola.imprimir("");
-            Juego.consola.warning(actual.getNombre() + " no puede pagar el impuesto. " +
+            consola.imprimir("");
+            consola.warning(actual.getNombre() + " no puede pagar el impuesto. " +
                     "Debe hipotecar alguna propiedad o declararse en bancarrota.");
             return false;
         }
@@ -30,7 +32,7 @@ public class Impuesto extends Casilla {
         actual.sumarGastos(impuesto);
         parking.sumarBote(impuesto);
         this.sumarDineroGenerado(impuesto);
-        Juego.consola.imprimir("El jugador paga " + (long) impuesto + "€ que se depositan en el Parking.");
+        consola.imprimir("El jugador paga " + (long) impuesto + "€ que se depositan en el Parking.");
         return true;
     }
 
@@ -50,9 +52,10 @@ public class Impuesto extends Casilla {
     @Override
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
         if (actual.getFortuna() < impuesto) {
-            Juego.consola.imprimir("");
-            Juego.consola.warning(actual.getNombre() + " no puede pagar el impuesto. " +
+            consola.imprimir("");
+            consola.warning(actual.getNombre() + " no puede pagar el impuesto. " +
                     "Debe hipotecar alguna propiedad o declararse en bancarrota.");
+            actual.sumaDeuda(impuesto,null,null);
             return false;
         }
         actual.sumarFortuna(-impuesto);
@@ -60,7 +63,7 @@ public class Impuesto extends Casilla {
         actual.sumarGastos(impuesto);
         parking.sumarBote(impuesto);
         this.sumarDineroGenerado(impuesto);
-        Juego.consola.imprimir("El jugador paga " + (long) impuesto + "€ que se depositan en el Parking.");
+        consola.imprimir("El jugador paga " + (long) impuesto + "€ que se depositan en el Parking.");
         return true;
     }
 

@@ -2,19 +2,18 @@ package monopoly;
 
 import partida.Jugador;
 import excepciones.*;
+import static monopoly.Juego.consola;
 
 public abstract class Propiedad extends Casilla{
     private Jugador duenho; //Dueño de la casilla (por defecto sería la banca).
     private float valor; //Valor de esa casilla (será valor de compra.
-    private float dineroGenerado = 0.0f;
-    private boolean hipotecada;
-    private float hipoteca;
     private float impuesto;
 
-    public Propiedad(String nombre, int posicion, float valor, Jugador duenho) {
+    public Propiedad(String nombre, int posicion, float valor, Jugador duenho, float impuesto) {
         super(nombre, posicion);
         this.valor = valor;
         this.duenho = duenho;
+        this.impuesto = impuesto;
     }
     public boolean perteneceAJugador(Jugador jugador) {
         return this.duenho != null && this.duenho.equals(jugador);
@@ -43,7 +42,8 @@ public abstract class Propiedad extends Casilla{
         this.duenho = solicitante;
         solicitante.anhadirPropiedad(this);
 
-        Juego.consola.imprimir("El jugador " + solicitante.getNombre() + " compra la casilla " + this.getNombre() + " por " + this.valor + "€.");
+        consola.imprimir("El jugador " + solicitante.getNombre() + " compra la casilla " + this.getNombre() +
+                " por " + this.valor + "€.");
     }
 
     public abstract boolean alquiler();
@@ -53,28 +53,12 @@ public abstract class Propiedad extends Casilla{
     public void setDuenho(Jugador duenho) { this.duenho = duenho; }
     public float getValor() { return valor; }
 
-    public void sumarDineroGenerado(float cantidad) {
-        this.dineroGenerado += cantidad;
-    }
 
-    public float getDineroGenerado() {
-        return this.dineroGenerado;
-    }
-
-    public float getValorHipoteca() {
-        return this.valor / 2.0f;
-    }
-    public float getHipoteca() {
-        return hipoteca;
-    }
-    public void setHipoteca(float hipoteca) {
-        this.hipoteca = hipoteca;
-    }
-    public boolean isHipotecada() {
-        return this.hipotecada;
-    }
     public float getImpuesto() {
         return impuesto;
+    }
+    public void setImpuesto(float impuesto) {
+        this.impuesto = impuesto;
     }
     /**
      * Devuelve la información de la casilla para el comando {@code listar enventa}:
@@ -90,10 +74,7 @@ public abstract class Propiedad extends Casilla{
         info += "}";
         return info;
     }
-    // método de hipotecar.
-    public void setHipotecada(boolean hipotecada) {
-        this.hipotecada = hipotecada;
-    }
+
 
     public abstract boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking);
 }

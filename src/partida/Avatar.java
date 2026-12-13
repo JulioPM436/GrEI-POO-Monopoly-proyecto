@@ -4,6 +4,8 @@ import monopoly.*;
 import java.util.ArrayList;
 import java.util.Random;
 
+import static monopoly.Juego.consola;
+
 /**
  * Ficha con la que un jugador se mueve por el tablero.
  * Tiene un identificador de una letra, que es lo que se ve en el tablero, un
@@ -69,7 +71,7 @@ public class Avatar {
         }
         assert lugar != null;
         if ((lugar.getPosicion() - 1 + valorTirada) / 40 >= 1) {
-            Juego.consola.imprimir(this.jugador.getNombre() + " pasa por la Salida y cobra " + (long) Valor.SUMA_VUELTA + "€.");
+            consola.imprimir(this.jugador.getNombre() + " pasa por la Salida y cobra " + (long) Valor.SUMA_VUELTA + "€.");
             this.jugador.sumarFortuna(Valor.SUMA_VUELTA);
             this.jugador.sumarPasarPorCasillaDeSalida(Valor.SUMA_VUELTA);
             this.jugador.incrementarVueltas();

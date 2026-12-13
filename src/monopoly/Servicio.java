@@ -1,12 +1,13 @@
 package monopoly;
 
 import partida.*;
+import static monopoly.Juego.consola;
 
 public class Servicio extends Propiedad {
     private int tirada;
 
     public Servicio(String nombre, int posicion, float valor, Jugador banca) {
-        super(nombre, posicion, valor, banca);
+        super(nombre, posicion, valor, banca, Valor.FACTOR_SERVICIO);
         this.tirada = 0;
     }
     public void setTirada(int tirada) {
@@ -42,7 +43,7 @@ public class Servicio extends Propiedad {
         int alquiler = 4 * tirada * 50000;
 
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
                     "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
             return false;
         }
@@ -52,7 +53,7 @@ public class Servicio extends Propiedad {
         getDuenho().sumarCobroDeAlquileres(alquiler);
         actual.sumarGastos(alquiler);
         getDuenho().sumarFortuna(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + actual.getNombre() + ".");
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + actual.getNombre() + ".");
         return true;
     }
     /**
@@ -70,13 +71,14 @@ public class Servicio extends Propiedad {
      */
     @Override
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
-        if (this.getDuenho() == banca || this.getDuenho() == actual || this.isHipotecada()) {
+        if (this.getDuenho() == banca || this.getDuenho() == actual) {
             return true;
         }
-        float alquiler = 4 * tirada * 50000;
+        float alquiler = 4 * tirada * Valor.FACTOR_SERVICIO;
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
                     "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
+            actual.sumaDeuda(alquiler,this.getDuenho(),this);
             return false;
         }
         actual.sumarFortuna(-alquiler);
@@ -85,7 +87,7 @@ public class Servicio extends Propiedad {
         this.getDuenho().sumarCobroDeAlquileres(alquiler);
         actual.sumarGastos(alquiler);
         this.getDuenho().sumarFortuna(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
         return true;
     }
 }

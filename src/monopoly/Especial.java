@@ -13,22 +13,22 @@ public class Especial extends Casilla {
     @Override
     public String infoCasilla() {
         if (this.getNombre().equalsIgnoreCase("Salida")) {
-            StringBuilder info = new StringBuilder("  cobro: " + Valor.SUMA_VUELTA + "\n" + "  jugadores: ");
+            StringBuilder info = new StringBuilder("{\n"+"  cobro: " + Valor.SUMA_VUELTA + "\n" + "  jugadores: ");
             StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
             for (Avatar av : this.getAvatares()) {
                 nombres.add(av.getJugador().getNombre());
             }
-            info.append(nombres).append("\n").append("}");
+            info.append(nombres).append("\n").append("}\n");
             return info.toString();
         }
         if (this.getNombre().equalsIgnoreCase("Carcel")) {
-            StringBuilder info = new StringBuilder("  salir: " + Valor.CARCEL_SALIR + "\n" + "  jugadores: ");
+            StringBuilder info = new StringBuilder("{\n" + "  salir: " + Valor.CARCEL_SALIR + "\n" + "  jugadores: ");
             StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
             for (Avatar av : this.getAvatares()) {
                 Jugador j = av.getJugador();
                 nombres.add("[" + j.getNombre() + "," + j.getTiradasCarcel() + "]");
             }
-            info.append(nombres).append("\n").append("}");
+            info.append(nombres).append("\n").append("}\n");
             return info.toString();
         }
         if (this.getNombre().equalsIgnoreCase("IrCarcel")) {

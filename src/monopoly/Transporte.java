@@ -1,10 +1,10 @@
 package monopoly;
 import partida.*;
-
+import static monopoly.Juego.consola;
 
 public class Transporte extends Propiedad {
     public Transporte(String nombre, int posicion, float valor, Jugador banca) {
-        super(nombre, posicion, valor, banca);
+        super(nombre, posicion, valor, banca, Valor.TRANSPORTE_ALQUILER);
     }
 
     @Override
@@ -21,7 +21,7 @@ public class Transporte extends Propiedad {
 
         int alquiler = 250000;
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
                     "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
             return false;
         }
@@ -31,7 +31,7 @@ public class Transporte extends Propiedad {
         actual.sumarPagoDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
         getDuenho().sumarCobroDeAlquileres(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + getDuenho().getNombre() + ".");
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + getDuenho().getNombre() + ".");
         return true;
 
     }
@@ -55,6 +55,7 @@ public class Transporte extends Propiedad {
                     append("€\n");
         }
         info.append("  alquiler: ").append(Valor.TRANSPORTE_ALQUILER).append("\n");
+        info.append("}\n");
         return info.toString();
     }
 
@@ -73,13 +74,14 @@ public class Transporte extends Propiedad {
      */
     @Override
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
-        if (this.getDuenho() == banca || this.getDuenho() == actual || this.isHipotecada()) {
+        if (this.getDuenho() == banca || this.getDuenho() == actual) {
             return true;
         }
-        float alquiler = 250000;
+        float alquiler = Valor.TRANSPORTE_ALQUILER;
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler +
                     "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
+            actual.sumaDeuda(alquiler,this.getDuenho(),this);
             return false;
         }
         actual.sumarFortuna(-alquiler);
@@ -88,7 +90,7 @@ public class Transporte extends Propiedad {
         actual.sumarPagoDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
         this.getDuenho().sumarCobroDeAlquileres(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
         return true;
     }
 }

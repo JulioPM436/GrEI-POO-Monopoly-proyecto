@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import static monopoly.Juego.consola;
 
 public class Solar extends Propiedad {
-    private float impuesto; //Cantidad a pagar por caer en la casilla: el alquiler en solares/servicios/transportes o impuestos.
     private float hipoteca; //Valor otorgado por hipotecar una casilla.
     private boolean hipotecada;
     private Grupo grupo;
@@ -29,8 +28,7 @@ public class Solar extends Propiedad {
      * @param impuesto Alquiler que paga quien cae en la casilla.
      */
     public Solar(String nombre, int posicion, float valor, Jugador duenho, float impuesto) {
-        super(nombre, posicion, valor, duenho);
-        this.impuesto = impuesto;
+        super(nombre, posicion, valor, duenho, impuesto);
         this.hipotecada = false;
         this.hipoteca = valor / 2.0f;
     }
@@ -61,7 +59,7 @@ public class Solar extends Propiedad {
                 .append("€\n").append("}");
         return info.toString();
     }
-    public boolean isHipotecada() {
+    public boolean estaHipotecada() {
         return this.hipotecada;
     }
     public void setHipoteca(float hipoteca) {
@@ -85,20 +83,19 @@ public class Solar extends Propiedad {
         Jugador actual = this.getAvatares().get(this.getAvatares().size() - 1).getJugador();
 
         if (getDuenho() == null || "Banca".equalsIgnoreCase(getDuenho().getNombre())
-                || perteneceAJugador(actual) || this.isHipotecada()) {
+                || perteneceAJugador(actual) || this.estaHipotecada()) {
             return true;
         }
-        float alquiler = impuesto;
         if (this.getAvatares().isEmpty()) {
             return true;
         }
-        alquiler = impuesto;
+        float alquiler = getImpuesto();
         if (getGrupo().esDuenhoGrupo(getDuenho()) && this.getNumEdificios() == 0) {
-            alquiler = impuesto * 2;
+            alquiler = alquiler * 2;
         }
         // ¿Puede pagar?
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
                     + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
 
             return false;
@@ -110,7 +107,7 @@ public class Solar extends Propiedad {
         getDuenho().sumarFortuna(alquiler);
         getDuenho().sumarCobroDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a "
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a "
                 + getDuenho().getNombre() + ".");
         return true;
     }
@@ -210,15 +207,19 @@ public class Solar extends Propiedad {
         return getNumEdificios() > 0;
     }
 
-
     public void actualizarAlquiler() {
-        if (getNumEdificios() > 0)
-            this.impuesto = getCasas()*Valor.SOLAR_ALQUILERES_CASA[this.getPosicion()]
+        float imp;
+        if (getNumEdificios() > 0) {
+            imp = getCasas()*Valor.SOLAR_ALQUILERES_CASA[this.getPosicion()]
                     +getHotel()*Valor.SOLAR_ALQUILERES_HOTEL[this.getPosicion()]+getPiscina()
                     *Valor.SOLAR_ALQUILERES_PISCINA[this.getPosicion()]
                     +getPistadeporte()*Valor.SOLAR_ALQUILERES_PISTADEPORTE[this.getPosicion()];
-        else
-            this.impuesto = Valor.SOLAR_ALQUILERES[this.getPosicion()];
+            this.setImpuesto(imp);
+        }
+        else {
+            imp = Valor.SOLAR_ALQUILERES[this.getPosicion()];
+            this.setImpuesto(imp);
+        }
     }
 
     public float getValorEdificios(){
@@ -229,6 +230,14 @@ public class Solar extends Propiedad {
         valor_total += this.getPistadeporte()*Valor.SOLAR_PRECIOS_PISTADEPORTE[this.getPosicion()];
         return valor_total;
     }
+
+    public void destruirEdificios() {
+        this.casas.clear();
+        this.hotel.clear();
+        this.piscina.clear();
+        this.pistadeporte.clear();
+    }
+
     public void hipotecar() {
         if (this.hipotecada) {
             // Lanzar excepción: ya está hipotecada
@@ -240,7 +249,7 @@ public class Solar extends Propiedad {
         }
         this.hipotecada = true;
         getDuenho().sumarFortuna(this.hipoteca);
-        Juego.consola.imprimir(getDuenho().getNombre() + " recibe " + (long) this.hipoteca
+        consola.imprimir(getDuenho().getNombre() + " recibe " + (long) this.hipoteca
                 + "€ por la hipoteca de " + this.getNombre() + ".");
     }
 
@@ -266,6 +275,7 @@ public class Solar extends Propiedad {
             consola.error("Tipo de edificio incorrecto. No se edifica nada.");
         }
     }
+
     /**
      * Aplica la acción de la casilla al jugador que ha caído en ella: pagar el
      * alquiler si es una propiedad de otro jugador, pagar el impuesto al bote del
@@ -282,18 +292,18 @@ public class Solar extends Propiedad {
     @Override
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
         // Sin dueño (es de la banca) o es suya: no paga nada; o está hipotecada
-        if (this.getDuenho() == banca || this.getDuenho() == actual || this.isHipotecada()) {
+        if (this.getDuenho() == banca || this.getDuenho() == actual || this.estaHipotecada()) {
             return true;
         }
-        float alquiler = impuesto;
+        float alquiler = this.getImpuesto();
         if (grupo.esDuenhoGrupo(this.getDuenho()) && this.getNumEdificios() == 0) {
-            alquiler = impuesto * 2;
+            alquiler = this.getImpuesto() * 2;
         }
         // ¿Puede pagar?
         if (actual.getFortuna() < alquiler) {
-            Juego.consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
+            consola.warning(actual.getNombre() + " no puede pagar " + (long) alquiler
                     + "€. Debe hipotecar alguna propiedad o declararse en bancarrota.");
-
+            actual.sumaDeuda(alquiler,this.getDuenho(),this);
             return false;
         }
         //Paga
@@ -303,7 +313,7 @@ public class Solar extends Propiedad {
         this.getDuenho().sumarFortuna(alquiler);
         this.getDuenho().sumarCobroDeAlquileres(alquiler);
         this.sumarDineroGenerado(alquiler);
-        Juego.consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
+        consola.imprimir("Se han pagado " + (long) alquiler + "€ de alquiler a " + this.getDuenho().getNombre() + ".");
         return true;
     }
 }

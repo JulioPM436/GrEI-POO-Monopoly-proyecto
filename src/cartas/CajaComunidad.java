@@ -3,6 +3,8 @@ package cartas;
 import monopoly.Juego;
 import partida.Jugador;
 
+import static monopoly.Juego.consola;
+
 public class CajaComunidad extends Carta{
 
     //constructor
@@ -19,7 +21,7 @@ public class CajaComunidad extends Carta{
         switch (getNumero()) {
             case 1: {
                 // Balneario: paga 500.000
-                boolean pagado = juego.pagar(j, 500000);
+                boolean pagado = juego.pagar(j,500000,null,null);
                 juego.setSolvente(pagado);
                 if (pagado) {
                     j.sumarPagoTasasEImpuestos(500000);
@@ -53,7 +55,7 @@ public class CajaComunidad extends Carta{
                 break;
             }
             default: {
-                Juego.consola.error("Carta de Caja de CajaComunidad desconocida: " + getNumero());
+                consola.error("Carta de Caja de CajaComunidad desconocida: " + getNumero());
                 break;
             }
         }

@@ -5,6 +5,8 @@ import monopoly.Casilla;
 import monopoly.Propiedad;
 import partida.Jugador;
 
+import static monopoly.Juego.consola;
+
 public class Suerte extends Carta {
 
 
@@ -42,16 +44,21 @@ public class Suerte extends Carta {
                 // Presidente: paga 250.000 a cada uno de los demás
                 int numJugadores = juego.getJugadores().size();
                 float total = 250000 * (numJugadores - 1);
-                boolean pagado = juego.pagar(j, total);
-                juego.setSolvente(pagado);
-                // Solo si ha podido pagar, cada jugador recibe su parte
-                if (pagado) {
-                    j.sumarPagoTasasEImpuestos(total);
+                if (j.getFortuna() < total) {
+                    consola.warning("El jugador " + j.getNombre() + " no puede pagar los 250.000€ a " +
+                            "cada jugador. Debe hipotecar alguna propiedad o declararse en bancarrota.");
+                    for (Jugador otro : juego.getJugadores())
+                        if (!j.equals(otro))
+                            j.sumaDeuda(250000,otro,null);
+                } else {
+                    j.sumarFortuna(-total);
+                    juego.setSolvente(true);
                     for (Jugador otro : juego.getJugadores()) {
                         if (otro != j) {
                             otro.sumarFortuna(250000);
                         }
                     }
+                    j.sumarPagoTasasEImpuestos(total);
                 }
                 break;
             }
@@ -64,7 +71,7 @@ public class Suerte extends Carta {
             }
             case 6: {
                 // Multa por el móvil: paga 150.000
-                boolean pagado = juego.pagar(j, 150000);
+                boolean pagado = juego.pagar(j,150000,null,null);
                 juego.setSolvente(pagado);
                 if (pagado) {
                     j.sumarPagoTasasEImpuestos(150000);
@@ -78,21 +85,21 @@ public class Suerte extends Carta {
                 juego.moverHasta(j, trans.getNombre(), true);
                 // Si tiene dueño, paga otra vez lo mismo para que sea el doble
                 Jugador duenho = trans.getDuenho();
-                if (juego.isSolvente() && duenho != juego.getBanca() && duenho != j && !trans.isHipotecada()) {
-                    boolean pagado = juego.pagar(j, 250000);
+                if (juego.isSolvente() && duenho != juego.getBanca() && duenho != j) {
+                    boolean pagado = juego.pagar(j, 250000,duenho,trans);
                     juego.setSolvente(pagado);
                     if (pagado) {
                         duenho.sumarFortuna(250000);
                         j.sumarPagoDeAlquileres(250000);
                         duenho.sumarCobroDeAlquileres(250000);
-                        Juego.consola.imprimir("Por la carta, " + j.getNombre() + " paga otros 250000€ a "
+                        consola.imprimir("Por la carta, " + j.getNombre() + " paga otros 250000€ a "
                                 + duenho.getNombre() + " (el doble del alquiler).");
                     }
                 }
                 break;
             }
             default: {
-                Juego.consola.error("Carta de Suerte desconocida: " + getNumero());
+                consola.error("Carta de Suerte desconocida: " + getNumero());
                 break;
             }
         }

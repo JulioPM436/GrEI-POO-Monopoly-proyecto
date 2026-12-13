@@ -4,6 +4,8 @@ package monopoly;
 import partida.*;
 import java.util.StringJoiner;
 
+import static monopoly.Juego.consola;
+
 public class Parking extends Accion{
     private float bote;
 
@@ -29,13 +31,13 @@ public class Parking extends Accion{
     public void accion(Jugador actual) {
         actual.sumarFortuna(this.bote);
         actual.sumarPremiosInversionesOBote(this.bote);
-        Juego.consola.imprimir("El jugador " + actual.getNombre() + " recibe " + (long) this.bote + "€.");
+        consola.imprimir("El jugador " + actual.getNombre() + " recibe " + (long) this.bote + "€.");
         this.bote = 0.0f;
     }
 
     @Override
     public String infoCasilla() {
-        StringBuilder info = new StringBuilder(("  bote: " + this.getBote() + "\n" + "  jugadores: "));
+        StringBuilder info = new StringBuilder(("{\n"+"  bote: " + this.getBote() + "\n" + "  jugadores: "));
         StringJoiner nombres = new StringJoiner(",","[","]"); nombres.setEmptyValue("-");
         for (Avatar av : this.getAvatares()) {
             nombres.add(av.getJugador().getNombre());
@@ -60,7 +62,7 @@ public class Parking extends Accion{
     public boolean evaluarCasilla(Jugador actual, Jugador banca, int tirada, Parking parking) {
         actual.sumarFortuna(bote);
         actual.sumarPremiosInversionesOBote(bote);
-        Juego.consola.imprimir("El jugador " + actual.getNombre() + " recibe " + (long) bote + "€.");
+        consola.imprimir("El jugador " + actual.getNombre() + " recibe " + (long) bote + "€.");
         parking.bote = 0;
         return true;
     }
