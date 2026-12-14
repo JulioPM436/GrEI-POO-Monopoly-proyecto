@@ -658,6 +658,10 @@ public class Juego implements Comando{
         if (partes.length==3) {
             tirada1 = partes[2].charAt(0) - '0';
             tirada2 = partes[2].charAt(2) - '0';
+            if ((tirada1 > 6 || tirada1 < 1) || (tirada2 > 6 || tirada2 < 1)) {
+                consola.warning("Las tiradas solo pueden ser del 1 al 6 cada dado.");
+                return;
+            }
         } else {
             tirada1 = dado1.hacerTirada();
             tirada2 = dado2.hacerTirada();
